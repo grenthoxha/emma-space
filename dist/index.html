@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="Emma’s Space">
   <title>Emma’s Space</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="improvements.css?v=22">
-  <link rel="stylesheet" href="pdf-notes.css?v=22">
+  <link rel="stylesheet" href="improvements.css?v=23">
+  <link rel="stylesheet" href="pdf-notes.css?v=23">
   <link rel="apple-touch-icon" href="icon-192.png">
   <style>
 /* ==========================================================================
@@ -5094,21 +5094,21 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
   <div id="app" aria-live="polite"></div>
 
   <script src="./schedule-pdf.js"></script>
-  <script src="./pdf-notes-model.js?v=22"></script>
-  <script src="./pdf-notes.js?v=22"></script>
+  <script src="./pdf-notes-model.js?v=23"></script>
+  <script src="./pdf-notes.js?v=23"></script>
   <script src="./journal-editor.js"></script>
   <script src="./space-model.js"></script>
-  <script src="./account-storage.js?v=22"></script>
-  <script src="./life-tools.js?v=22"></script>
-  <script src="./reminders.js?v=22"></script>
-  <script src="./app-improvements.js?v=22"></script>
+  <script src="./account-storage.js?v=23"></script>
+  <script src="./life-tools.js?v=23"></script>
+  <script src="./reminders.js?v=23"></script>
+  <script src="./app-improvements.js?v=23"></script>
   <script src="./journal-pdf.js"></script>
   <script src="./responsive.js"></script>
-  <script src="./auth-config.js?v=22"></script>
+  <script src="./auth-config.js?v=23"></script>
   <script src="./vendor/supabase.js"></script>
-  <script src="./supabase-auth.js?v=22"></script>
+  <script src="./supabase-auth.js?v=23"></script>
   <script src="./auth-service.js?v=17"></script>
-  <script src="./auth-ui.js?v=22"></script>
+  <script src="./auth-ui.js?v=23"></script>
   <script>
 (() => {
   "use strict";
@@ -5453,17 +5453,19 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, "readonly");
       const request = tx.objectStore(STORE_NAME).get("state");
-      request.onsuccess = () => resolve(request.result?.value || null);
+      const manifest=tx.objectStore(STORE_NAME).get('pdf-materials');
+      tx.oncomplete=()=>{const value=request.result?.value||null;resolve(manifest.result?{...(value||{}),pdfMaterials:manifest.result.value}:value);};
       request.onerror = () => reject(request.error);
     });
   }
 
-  async function persistStoredState(value, pdfFiles = []) {
+  async function persistStoredState(value, pdfFiles = [], writePdfMaterials = false) {
     const db = await openEmmaDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, "readwrite");
       for(const file of pdfFiles)tx.objectStore(STORE_NAME).put({key:'pdf-material:'+file.id,value:file.bytes});
-      tx.objectStore(STORE_NAME).put({ key: "state", value });
+      const store=tx.objectStore(STORE_NAME),manifest=store.get('pdf-materials');
+      manifest.onsuccess=()=>{if(writePdfMaterials||pdfFiles.length)store.put({key:'pdf-materials',value:value.pdfMaterials||[]});else if(manifest.result)value={...value,pdfMaterials:manifest.result.value};store.put({key:'state',value});};
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error || new Error("Ruajtja lokale u ndërpre."));
@@ -5515,8 +5517,9 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
   async function readPdfMaterial(id) {
     const db=await openEmmaDB();return new Promise((resolve,reject)=>{const q=db.transaction(STORE_NAME,'readonly').objectStore(STORE_NAME).get('pdf-material:'+id);q.onsuccess=()=>q.result?.value?resolve(EmmaPDFNotesModel.bytes(q.result.value)):reject(new Error('PDF-ja nuk u gjet në këtë pajisje. Rikthe kopjen rezervë.'));q.onerror=()=>reject(q.error);});
   }
+  async function readPdfManifest(){const db=await openEmmaDB();return new Promise((resolve,reject)=>{const q=db.transaction(STORE_NAME,'readonly').objectStore(STORE_NAME).get('pdf-materials');q.onsuccess=()=>resolve(q.result?.value||null);q.onerror=()=>reject(q.error);});}
   async function completeBackupPayload(){
-    const scope=workspaceKey('pdf');await pdfWriteQueue.catch(()=>{});await saveQueue.catch(()=>{});const payload=buildBackupPayload();payload.pdfFiles={};
+    const scope=workspaceKey('pdf');await pdfWriteQueue.catch(()=>{});await saveQueue.catch(()=>{});const payload=buildBackupPayload(),manifest=await readPdfManifest().catch(error=>{if(payload.data.pdfMaterials.length)throw error;return null;});if(manifest)payload.data.pdfMaterials=manifest;payload.pdfFiles={};
     for(const material of payload.data.pdfMaterials){if(scope!==workspaceKey('pdf')||!hasWorkspaceAccess()||sessionExited||appLocked)throw Error('Hap përsëri llogarinë për kopjen.');payload.pdfFiles[material.id]=EmmaPDFNotesModel.encode(await readPdfMaterial(material.id));}
     if(scope!==workspaceKey('pdf')||!hasWorkspaceAccess()||sessionExited||appLocked)throw Error('Sesioni ndryshoi.');return payload;
   }
@@ -5528,6 +5531,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     clearTimeout(draftSaveTimer);
     await pdfWriteQueue.catch(()=>{});
     await saveQueue.catch(()=>{});
+    const latestManifest=await readPdfManifest();if(latestManifest)state.pdfMaterials=latestManifest;
     const incoming=candidate._pdfFiles||[],scope=workspaceKey('pdf');
     if(incoming.length){if(!pdfStudy)throw Error('Lexuesi i PDF-së nuk u hap.');await pdfStudy.validateFiles(incoming,candidate.pdfMaterials);}
     if(scope!==workspaceKey('pdf')||!hasWorkspaceAccess()||sessionExited||appLocked)throw Error('Sesioni ndryshoi.');
@@ -5540,7 +5544,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     if(candidate.maintenance?.reminders)candidate.maintenance.reminders.enabled=false;
     const previous=JSON.parse(JSON.stringify(state));
     const db=await openEmmaDB();
-    await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite');const store=tx.objectStore(STORE_NAME);for(const file of files)store.put({key:'pdf-material:'+file.id,value:file.bytes});store.put({key:'pre-import',value:previous});store.put({key:'state',value:candidate});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+    await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite');const store=tx.objectStore(STORE_NAME);for(const file of files)store.put({key:'pdf-material:'+file.id,value:file.bytes});store.put({key:'pdf-materials',value:candidate.pdfMaterials});store.put({key:'pre-import',value:previous});store.put({key:'state',value:candidate});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
     recoverySnapshot=previous;state=candidate;
     try{localStorage.removeItem(DRAFT_TEXT_KEY);}catch{}
     restoreJournalDraft();applyTheme(state.theme);render();resetAutoLockTimer();
@@ -5551,7 +5555,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
   let improvements = null;
   let pdfStudy = null, pdfWriteQueue = Promise.resolve();
   let saveQueue = Promise.resolve();
-  function save({ requireDatabase = false, pdfFiles = [] } = {}) {
+  function save({ requireDatabase = false, pdfFiles = [], writePdfMaterials = false } = {}) {
     if(pdfFiles.length)requireDatabase=true;
     if(USE_ACCOUNT_STORAGE&&!DEV_DEMO_ACTIVE&&!workspaceReady)return Promise.reject(new Error('Hap fillimisht llogarinë për ruajtje.'));
     const snapshot = JSON.parse(JSON.stringify({ ...state, schemaVersion: SCHEMA_VERSION }));
@@ -5560,7 +5564,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       localStorage.setItem(FALLBACK_KEY, JSON.stringify(snapshot));
       improvements?.changed();return Promise.resolve();
     }
-    saveQueue = saveQueue.catch(() => {}).then(() => persistStoredState(snapshot,pdfFiles)).catch(error => {
+    saveQueue = saveQueue.catch(() => {}).then(() => persistStoredState(snapshot,pdfFiles,writePdfMaterials)).catch(error => {
       if (requireDatabase) throw error;
       localStorage.setItem(FALLBACK_KEY, JSON.stringify(snapshot));
     });
@@ -9490,7 +9494,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       showConfirm("Rivendos të Gjitha të Dhënat", "KUJDES: Kjo do të fshijë të gjitha detyrat, faqet e ditarit, draftin, zakonet dhe pikën e kthimit. Kjo nuk mund të kthehet mbrapsht.", async () => {
         pdfStudy?.reset();await pdfWriteQueue.catch(()=>{});await saveQueue.catch(()=>{});
         clearJournalDraft();recoverySnapshot=null;
-        try {const db=await openEmmaDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite'),store=tx.objectStore(STORE_NAME);store.delete('pre-import');const cursor=store.openCursor();cursor.onsuccess=()=>{const item=cursor.result;if(item){if(String(item.key).startsWith('pdf-material:'))item.delete();item.continue();}};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}catch{bloomToast('Rivendosja nuk u krye. Provo përsëri.','⚠️');return;}
+        try {const db=await openEmmaDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite'),store=tx.objectStore(STORE_NAME);store.delete('pre-import');store.delete('pdf-materials');const cursor=store.openCursor();cursor.onsuccess=()=>{const item=cursor.result;if(item){if(String(item.key).startsWith('pdf-material:'))item.delete();item.continue();}};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}catch{bloomToast('Rivendosja nuk u krye. Provo përsëri.','⚠️');return;}
         state = blankState();
         save();
         applyTheme(state.theme);
@@ -10199,12 +10203,14 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
   });
   if(window.EmmaPDFNotes)pdfStudy=EmmaPDFNotes.create({
     getState:()=>state,canAccess:()=>hasWorkspaceAccess()&&!sessionExited&&!appLocked&&!signingOut,
-    scope:()=>workspaceKey('pdf'),getBinary:readPdfMaterial,refresh:render,toast:bloomToast,touch:resetAutoLockTimer,
+    scope:()=>workspaceKey('pdf'),getBinary:readPdfMaterial,refresh:()=>pdfStudy?.refreshPanels(),toast:bloomToast,touch:resetAutoLockTimer,
     update:(change,files=[])=>{
       const scope=workspaceKey('pdf');const work=pdfWriteQueue.catch(()=>{}).then(async()=>{
         if(scope!==workspaceKey('pdf')||!hasWorkspaceAccess()||sessionExited||appLocked||signingOut)throw Error('Hap përsëri llogarinë për të ruajtur PDF-në.');
-        const previous=state.pdfMaterials;state.pdfMaterials=EmmaPDFNotesModel.materials(change(previous),true);
-        try{await save({requireDatabase:true,pdfFiles:files});}catch{state.pdfMaterials=previous;throw Error('Ruajtja nuk u krye. Kontrollo hapësirën e pajisjes dhe provo përsëri.');}
+        const previous=await readPdfManifest()||state.pdfMaterials;
+        if(scope!==workspaceKey('pdf')||!hasWorkspaceAccess()||sessionExited||appLocked||signingOut)throw Error('Sesioni ndryshoi.');
+        state.pdfMaterials=EmmaPDFNotesModel.materials(change(previous),true);
+        try{await save({requireDatabase:true,pdfFiles:files,writePdfMaterials:true});}catch{state.pdfMaterials=previous;throw Error('Ruajtja nuk u krye. Kontrollo hapësirën e pajisjes dhe provo përsëri.');}
       });pdfWriteQueue=work;return work;
     }
   });
