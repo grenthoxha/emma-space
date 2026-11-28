@@ -1,5 +1,13 @@
 # Local PDF reader
 
+## PDF annotation export
+
+`pdf-lib.js` is the unmodified UMD build of `pdf-lib` 1.17.1 from the official npm
+registry. `tools/vendor-pdf-lib.cjs` verifies the archive SHA-512 before extraction.
+Version, URL and integrity are pinned in `pdf-lib.lock.json`; the MIT license is
+included in `PDF-LIB-LICENSE.md`. It loads only when an annotated copy is exported
+and is cached locally for offline use. Original documents are retained separately.
+
 ## Supabase Auth client
 
 `supabase.js` is the unmodified UMD distribution of `@supabase/supabase-js` 2.119.2

@@ -24,6 +24,7 @@
     for(const [subjectId,notes] of Object.entries(state.subjectNotes||{}))for(const [date,note] of Object.entries(notes||{}))add('Shënim',subjectId+':'+date,(state.subjects||[]).find(s=>s.id===subjectId)?.name||'Shënim',note.content||'','study',{tab:'subjects',subjectId,date});
     for(const c of state.flashcards||[])add('Kartelë',c.id,c.question,c.answer,'study',{tab:'subjects',subjectId:c.subjectId});
     for(const p of state.journalPages||[])add('Ditar',p.id,p.title,p.body||'','journal');
+    for(const m of state.pdfMaterials||[])if(!m.deletedAt)add('PDF',m.id,m.name,m.marks.filter(a=>a.type==='comment').map(a=>a.text).join(' '),'study',{tab:'subjects',subjectId:m.subjectId,pdfId:m.id});
     for(const [index,r] of defaults.entries())if(!(state.removedDefaultRoutines||[]).includes(index))add('Rutinë','d:'+index,state.routineSettings?.['d:'+index]?.label||r.label,'','life');
     for(const r of state.customRoutines||[])add('Rutinë',r.id,state.routineSettings?.['c:'+r.id]?.label||r.label,'','life');
     for(const l of state.schoolSchedule?.lessons||[])add('Orë mësimi',l.id,l.subject,l.startTime+' '+l.room,'study',{tab:'schedule',day:l.day});
@@ -54,7 +55,7 @@
     for(let i=0;i<8;i++){const d=new Date(now);d.setDate(d.getDate()+i);for(const l of lessonsOn(state.schoolSchedule||{},d))if(!l.isExample)add('lesson',l.id,dateKey(d)+'T'+l.startTime,Number(preferences.lessonLead??5));}
     const seen=new Set();return result.sort((a,b)=>a.due_at.localeCompare(b.due_at)).filter(j=>!seen.has(j.event_key)&&seen.add(j.event_key)).slice(0,200);
   }
-  function counts(state){return {pages:(state.journalPages||[]).length,photos:(state.journalPages||[]).reduce((sum,p)=>sum+(p.photos||[]).length,0)+(state.journalDraft?.photos||[]).length,tasks:(state.studyTasks||[]).length,bytes:new Blob([JSON.stringify(state)]).size};}
+  function counts(state){return {pages:(state.journalPages||[]).length,photos:(state.journalPages||[]).reduce((sum,p)=>sum+(p.photos||[]).length,0)+(state.journalDraft?.photos||[]).length,tasks:(state.studyTasks||[]).length,pdfs:(state.pdfMaterials||[]).filter(m=>!m.deletedAt).length,bytes:new Blob([JSON.stringify(state)]).size+(state.pdfMaterials||[]).reduce((sum,m)=>sum+m.size,0)};}
   function backupDue(meta,now=Date.now()){const last=Number(meta.lastBackupAt||meta.firstUsedAt||now);return meta.backupReminder!==false&&now-last>=7*86400000&&meta.backupDismissedDate!==dateKey(now);}
   const api={dateKey,validDate,validTime,exceptions,lessonsOn,search,deletion,restore,jobs,counts,backupDue};if(typeof module==='object'&&module.exports)module.exports=api;else root.EmmaLifeTools=api;
 })(globalThis);

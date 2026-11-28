@@ -124,7 +124,7 @@
     return runtimePromise;
   }
 
-  async function open(bytes) {
+  async function open(bytes,{purpose='schedule'}={}) {
     const pdfjs = await runtime();
     const loading = pdfjs.getDocument({ data: bytes, isEvalSupported: false, enableXfa: false, useWasm: false, verbosity: 0 });
     // Avoid leaving an unresolved password callback on a protected document.
@@ -132,7 +132,7 @@
     const protectedDocument = new Promise((resolve, reject) => { rejectPassword = reject; });
     loading.onPassword = () => rejectPassword(Object.assign(new Error('PDF i mbrojtur'), { name: 'PasswordException' }));
     try { return await Promise.race([loading.promise, protectedDocument]); }
-    catch (error) { await loading.destroy(); throw new Error(error?.name === 'PasswordException' ? 'PDF-ja është e mbrojtur. Përdor një kopje pa fjalëkalim ose cakto orët vetë.' : 'PDF-ja nuk mund të lexohet. Provo një PDF tjetër ose cakto orët vetë.'); }
+    catch (error) { await loading.destroy(); throw new Error(error?.name === 'PasswordException' ? 'PDF-ja është e mbrojtur. Përdor një kopje pa fjalëkalim'+(purpose==='schedule'?' ose cakto orët vetë.':'.') : 'PDF-ja nuk mund të lexohet. Provo një PDF tjetër'+(purpose==='schedule'?' ose cakto orët vetë.':'.')); }
   }
 
   async function read(file) {

@@ -12,7 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="Emma’s Space">
   <title>Emma’s Space</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="improvements.css?v=21">
+  <link rel="stylesheet" href="improvements.css?v=22">
+  <link rel="stylesheet" href="pdf-notes.css?v=22">
   <link rel="apple-touch-icon" href="icon-192.png">
   <style>
 /* ==========================================================================
@@ -5093,19 +5094,21 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
   <div id="app" aria-live="polite"></div>
 
   <script src="./schedule-pdf.js"></script>
+  <script src="./pdf-notes-model.js?v=22"></script>
+  <script src="./pdf-notes.js?v=22"></script>
   <script src="./journal-editor.js"></script>
   <script src="./space-model.js"></script>
-  <script src="./account-storage.js?v=21"></script>
-  <script src="./life-tools.js?v=21"></script>
-  <script src="./reminders.js?v=21"></script>
-  <script src="./app-improvements.js?v=21"></script>
+  <script src="./account-storage.js?v=22"></script>
+  <script src="./life-tools.js?v=22"></script>
+  <script src="./reminders.js?v=22"></script>
+  <script src="./app-improvements.js?v=22"></script>
   <script src="./journal-pdf.js"></script>
   <script src="./responsive.js"></script>
-  <script src="./auth-config.js?v=21"></script>
+  <script src="./auth-config.js?v=22"></script>
   <script src="./vendor/supabase.js"></script>
-  <script src="./supabase-auth.js?v=21"></script>
+  <script src="./supabase-auth.js?v=22"></script>
   <script src="./auth-service.js?v=17"></script>
-  <script src="./auth-ui.js?v=21"></script>
+  <script src="./auth-ui.js?v=22"></script>
   <script>
 (() => {
   "use strict";
@@ -5134,7 +5137,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
   const DB_VERSION = 1;
   const STORE_NAME = "app-data";
   const BACKUP_FORMAT = "emma-space-backup";
-  const SCHEMA_VERSION = 8;
+  const SCHEMA_VERSION = 9;
   const PROFILE_IMG_SRC = DEV_DEMO_ACTIVE ? "icon-192.png" : "avatar.webp";
   const ALLOWED_THEMES = ["light-blush", "oled-obsidian", "midnight-velvet", "nordic-slate", "emerald-garden"];
 
@@ -5241,6 +5244,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     customRoutines: [],
     customRoutineDone: [],
     subjectNotes: {},
+    pdfMaterials: [],
     flashcards: [],
     studyTasks: [],
     schoolSchedule: exampleSchoolSchedule(),
@@ -5311,6 +5315,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       customRoutines: Array.isArray(saved.customRoutines) ? saved.customRoutines : [],
       customRoutineDone: Array.isArray(saved.customRoutineDone) ? saved.customRoutineDone : [],
       subjectNotes: normalizeSubjectNotes(saved.subjectNotes),
+      pdfMaterials: EmmaPDFNotesModel.materials(saved.pdfMaterials),
       flashcards: Array.isArray(saved.flashcards) ? saved.flashcards.map(card => ({
         id: card.id || id("card"),
         subjectId: card.subjectId || "",
@@ -5453,10 +5458,11 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     });
   }
 
-  async function persistStoredState(value) {
+  async function persistStoredState(value, pdfFiles = []) {
     const db = await openEmmaDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, "readwrite");
+      for(const file of pdfFiles)tx.objectStore(STORE_NAME).put({key:'pdf-material:'+file.id,value:file.bytes});
       tx.objectStore(STORE_NAME).put({ key: "state", value });
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
@@ -5489,11 +5495,13 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       if(!['journalPages','studyTasks','subjects'].some(key=>Array.isArray(parsed.data[key])))throw new Error('Kopja nuk përmban të dhëna të aplikacionit');
       for(const key of ['journalPages','studyTasks','subjects','exams','customRoutines'])if(parsed.data[key]!==undefined&&!Array.isArray(parsed.data[key]))throw new Error('Të dhëna të dëmtuara');
       if (parsed.data.schoolSchedule?.pdf && !normalizeSchoolPdf(parsed.data.schoolSchedule.pdf)) throw new Error("PDF i pavlefshëm në kopjen rezervë");
-      const restored=normalizeState(parsed.data);restored.maintenance.reminders.enabled=false;return restored;
+      const files=EmmaPDFNotesModel.backupFiles(parsed.data.pdfMaterials,parsed.pdfFiles);
+      const restored=normalizeState(parsed.data);Object.defineProperty(restored,'_pdfFiles',{value:files});restored.maintenance.reminders.enabled=false;return restored;
     }
     const looksLegacy = Array.isArray(parsed.studyTasks) || Array.isArray(parsed.journalPages) || Array.isArray(parsed.subjects);
     if (!looksLegacy) throw new Error("Nuk është backup i Emma’s Space");
-    const restored=normalizeState(parsed);restored.maintenance.reminders.enabled=false;return restored;
+    const files=EmmaPDFNotesModel.backupFiles(parsed.pdfMaterials,parsed.pdfFiles);
+    const restored=normalizeState(parsed);Object.defineProperty(restored,'_pdfFiles',{value:files});restored.maintenance.reminders.enabled=false;return restored;
   }
 
   function buildBackupPayload() {
@@ -5504,19 +5512,35 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       data: JSON.parse(JSON.stringify(state))
     };
   }
+  async function readPdfMaterial(id) {
+    const db=await openEmmaDB();return new Promise((resolve,reject)=>{const q=db.transaction(STORE_NAME,'readonly').objectStore(STORE_NAME).get('pdf-material:'+id);q.onsuccess=()=>q.result?.value?resolve(EmmaPDFNotesModel.bytes(q.result.value)):reject(new Error('PDF-ja nuk u gjet në këtë pajisje. Rikthe kopjen rezervë.'));q.onerror=()=>reject(q.error);});
+  }
+  async function completeBackupPayload(){
+    const scope=workspaceKey('pdf');await pdfWriteQueue.catch(()=>{});await saveQueue.catch(()=>{});const payload=buildBackupPayload();payload.pdfFiles={};
+    for(const material of payload.data.pdfMaterials){if(scope!==workspaceKey('pdf')||!hasWorkspaceAccess()||sessionExited||appLocked)throw Error('Hap përsëri llogarinë për kopjen.');payload.pdfFiles[material.id]=EmmaPDFNotesModel.encode(await readPdfMaterial(material.id));}
+    if(scope!==workspaceKey('pdf')||!hasWorkspaceAccess()||sessionExited||appLocked)throw Error('Sesioni ndryshoi.');return payload;
+  }
   let recoverySnapshot=null;
   async function readRecoverySnapshot() {
     try {const db=await openEmmaDB();return await new Promise((resolve,reject)=>{const request=db.transaction(STORE_NAME,'readonly').objectStore(STORE_NAME).get('pre-import');request.onsuccess=()=>resolve(request.result?.value || null);request.onerror=()=>reject(request.error);});}catch{return null;}
   }
   async function replaceWithRecovery(candidate) {
     clearTimeout(draftSaveTimer);
+    await pdfWriteQueue.catch(()=>{});
     await saveQueue.catch(()=>{});
+    const incoming=candidate._pdfFiles||[],scope=workspaceKey('pdf');
+    if(incoming.length){if(!pdfStudy)throw Error('Lexuesi i PDF-së nuk u hap.');await pdfStudy.validateFiles(incoming,candidate.pdfMaterials);}
+    if(scope!==workspaceKey('pdf')||!hasWorkspaceAccess()||sessionExited||appLocked)throw Error('Sesioni ndryshoi.');
+    // Fresh IDs retain the previous original files for the import recovery point.
+    const renamed=new Map(incoming.map(file=>[file.id,'pdf-'+crypto.randomUUID()]));
+    const files=incoming.map(file=>({...file,id:renamed.get(file.id)}));
+    if(files.length)candidate.pdfMaterials=candidate.pdfMaterials.map(m=>({...m,id:renamed.get(m.id)||m.id}));
     // Imported settings must never keep an older device's notification queue active.
     await improvements?.beforeLogout();
     if(candidate.maintenance?.reminders)candidate.maintenance.reminders.enabled=false;
     const previous=JSON.parse(JSON.stringify(state));
     const db=await openEmmaDB();
-    await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite');const store=tx.objectStore(STORE_NAME);store.put({key:'pre-import',value:previous});store.put({key:'state',value:candidate});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+    await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite');const store=tx.objectStore(STORE_NAME);for(const file of files)store.put({key:'pdf-material:'+file.id,value:file.bytes});store.put({key:'pre-import',value:previous});store.put({key:'state',value:candidate});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
     recoverySnapshot=previous;state=candidate;
     try{localStorage.removeItem(DRAFT_TEXT_KEY);}catch{}
     restoreJournalDraft();applyTheme(state.theme);render();resetAutoLockTimer();
@@ -5525,8 +5549,10 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
 
   let state = blankState();
   let improvements = null;
+  let pdfStudy = null, pdfWriteQueue = Promise.resolve();
   let saveQueue = Promise.resolve();
-  function save({ requireDatabase = false } = {}) {
+  function save({ requireDatabase = false, pdfFiles = [] } = {}) {
+    if(pdfFiles.length)requireDatabase=true;
     if(USE_ACCOUNT_STORAGE&&!DEV_DEMO_ACTIVE&&!workspaceReady)return Promise.reject(new Error('Hap fillimisht llogarinë për ruajtje.'));
     const snapshot = JSON.parse(JSON.stringify({ ...state, schemaVersion: SCHEMA_VERSION }));
     if (!storageReady) {
@@ -5534,7 +5560,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       localStorage.setItem(FALLBACK_KEY, JSON.stringify(snapshot));
       improvements?.changed();return Promise.resolve();
     }
-    saveQueue = saveQueue.catch(() => {}).then(() => persistStoredState(snapshot)).catch(error => {
+    saveQueue = saveQueue.catch(() => {}).then(() => persistStoredState(snapshot,pdfFiles)).catch(error => {
       if (requireDatabase) throw error;
       localStorage.setItem(FALLBACK_KEY, JSON.stringify(snapshot));
     });
@@ -5599,7 +5625,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     const identity=authClient.getIdentity?.();
     if(!identity||!EmmaAccountStorage.validId(identity.id)||!authClient.isAuthenticated())throw new Error('Hyrja e llogarisë nuk u verifikua.');
     if(workspaceReady&&workspaceUserId===identity.id)return;
-    improvements?.reset();workspaceReady=false;clearTimeout(draftSaveTimer);await saveQueue.catch(()=>{});
+    pdfStudy?.reset();improvements?.reset();workspaceReady=false;clearTimeout(draftSaveTimer);await pdfWriteQueue.catch(()=>{});await saveQueue.catch(()=>{});
     if(dbPromise){try{(await dbPromise).close();}catch{}}
     dbPromise=null;storageReady=false;state=blankState();journalDraft=null;pendingJournalPhotos=[];editingJournalId=null;recoverySnapshot=null;focusHydrated=false;
     workspaceUserId=identity.id;
@@ -5643,7 +5669,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     catch(error){if(error.code==='SESSION_ENDED')return;authNotice=error.message;authStatus='anonymous';hideLocalSession(false);}
   }
   function hideLocalSession(explicit=true) {
-    improvements?.reset();sessionExited=true;appLocked=true;
+    pdfStudy?.reset();improvements?.reset();sessionExited=true;appLocked=true;
     authClient.forget();authView?.destroy();authView=null;
     if(explicit){authStatus='login';authEmail='';if(!authNotice)authNotice='Ke dalë nga aplikacioni.';}
     clearTimeout(autoLockTimer);clearInterval(focus.timer);focus.active=false;focusLocked=false;
@@ -5653,6 +5679,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
   }
   async function logOut() {
     if(signingOut)return;signingOut=true;
+    pdfStudy?.reset();await pdfWriteQueue.catch(()=>{});
     const button=document.getElementById('btn-log-out');if(button){button.disabled=true;button.textContent='Duke dalë…';}
     try {
       if(journalDraft){stashJournalDraft();clearTimeout(draftSaveTimer);}
@@ -7140,6 +7167,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
             ${cardsContent}
           </section>
         </div>
+        ${pdfStudy?.panel(subject.id)||''}
       </section>
     `;
   }
@@ -7587,6 +7615,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
               }).join("")}
             </div>
             ${activeSubjectWorkspaceId ? subjectStudyWorkspace(state.subjects.find(s => s.id === activeSubjectWorkspaceId)) : ''}
+            ${pdfStudy?.orphans()||''}
           </div>
         ` : ''}
         ${activeStudyTab === 'schedule' ? schoolSchedulePanel() : ''}
@@ -8402,6 +8431,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
      Central Render (Full Shell on Route Change ONLY)
      ========================================================================== */
   function render() {
+    pdfStudy?.guard();
     journalEditor?.destroy();
     journalEditor = null;
     if (routinePeriodTimer !== null) {
@@ -9439,7 +9469,8 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
 
     // 19. Backup Export
     if (event.target.closest("#btn-backup-export")) {
-      const blob = new Blob([JSON.stringify(buildBackupPayload(), null, 2)], { type: "application/json" });
+      const button=event.target.closest('#btn-backup-export');button.disabled=true;
+      (async()=>{const blob = new Blob([JSON.stringify(await completeBackupPayload(), null, 2)], { type: "application/json" });
       const dataUrl = URL.createObjectURL(blob);
       const downloadAnchor = document.createElement("a");
       downloadAnchor.setAttribute("href", dataUrl);
@@ -9450,14 +9481,16 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       setTimeout(() => URL.revokeObjectURL(dataUrl), 1000);
       improvements?.backedUp().then(()=>{if(route()==='profile')render();}).catch(()=>bloomToast('Kopja u nis, por data e shkarkimit nuk u ruajt.','⚠️'));
       bloomToast("Shkarkimi i kopjes u nis. 💾");
+      })().catch(error=>bloomToast(error.message||'Kopja nuk u përgatit.','⚠️')).finally(()=>button.disabled=false);
       return;
     }
 
     // 21. Reset All Data
     if (event.target.closest("#btn-reset-all-data")) {
       showConfirm("Rivendos të Gjitha të Dhënat", "KUJDES: Kjo do të fshijë të gjitha detyrat, faqet e ditarit, draftin, zakonet dhe pikën e kthimit. Kjo nuk mund të kthehet mbrapsht.", async () => {
+        pdfStudy?.reset();await pdfWriteQueue.catch(()=>{});await saveQueue.catch(()=>{});
         clearJournalDraft();recoverySnapshot=null;
-        try {const db=await openEmmaDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite');tx.objectStore(STORE_NAME).delete('pre-import');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}catch{}
+        try {const db=await openEmmaDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite'),store=tx.objectStore(STORE_NAME);store.delete('pre-import');const cursor=store.openCursor();cursor.onsuccess=()=>{const item=cursor.result;if(item){if(String(item.key).startsWith('pdf-material:'))item.delete();item.continue();}};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}catch{bloomToast('Rivendosja nuk u krye. Provo përsëri.','⚠️');return;}
         state = blankState();
         save();
         applyTheme(state.theme);
@@ -10156,11 +10189,23 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       if(result.day!==undefined)activeScheduleDay=result.day;
       location.hash='#'+result.route;render();
       setTimeout(()=>{
+        if(result.pdfId){pdfStudy?.open(result.pdfId);return;}
         const attribute={'Detyrë':'data-delete-task','Provim':'data-delete-exam','Ditar':'data-delete-page','Orë mësimi':'data-edit-school-lesson'}[result.type];
         const element=attribute?document.querySelector('['+attribute+'="'+CSS.escape(result.id)+'"]'):null;
         const card=element?.closest('.task-card,.exam-card,.journal-page-card,.school-schedule-lesson')||element;
         if(card){card.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});card.classList.add('search-highlight');setTimeout(()=>card.classList.remove('search-highlight'),1700);}
       },60);
+    }
+  });
+  if(window.EmmaPDFNotes)pdfStudy=EmmaPDFNotes.create({
+    getState:()=>state,canAccess:()=>hasWorkspaceAccess()&&!sessionExited&&!appLocked&&!signingOut,
+    scope:()=>workspaceKey('pdf'),getBinary:readPdfMaterial,refresh:render,toast:bloomToast,touch:resetAutoLockTimer,
+    update:(change,files=[])=>{
+      const scope=workspaceKey('pdf');const work=pdfWriteQueue.catch(()=>{}).then(async()=>{
+        if(scope!==workspaceKey('pdf')||!hasWorkspaceAccess()||sessionExited||appLocked||signingOut)throw Error('Hap përsëri llogarinë për të ruajtur PDF-në.');
+        const previous=state.pdfMaterials;state.pdfMaterials=EmmaPDFNotesModel.materials(change(previous),true);
+        try{await save({requireDatabase:true,pdfFiles:files});}catch{state.pdfMaterials=previous;throw Error('Ruajtja nuk u krye. Kontrollo hapësirën e pajisjes dhe provo përsëri.');}
+      });pdfWriteQueue=work;return work;
     }
   });
   bootstrapApp();

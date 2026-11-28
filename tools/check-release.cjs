@@ -10,7 +10,7 @@ const clean=value=>value.replace(/\r\n/g,'\n');
     if(!fs.readFileSync(source).equals(fs.readFileSync(mirror)))throw Error('Dist differs: '+file);
   }
   console.log('PASS: '+files.length+' offline assets exist and match dist');
-  if(process.argv.includes('--published'))for(const file of ['index.html','sw.js','app-improvements.js','improvements.css','auth-ui.js','account-storage.js','reminders.js']){
+  if(process.argv.includes('--published'))for(const file of ['index.html','sw.js','app-improvements.js','improvements.css','auth-ui.js','account-storage.js','reminders.js','pdf-notes.js','pdf-notes-model.js','pdf-notes.css','vendor/pdf-lib.js']){
     const response=await fetch('https://grenthoxha.github.io/emma-space/'+file+'?release-check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)});
     if(!response.ok||clean(await response.text())!==clean(fs.readFileSync(path.join(root,file),'utf8')))throw Error('Published mismatch: '+file);
     console.log('PASS: published '+file);
