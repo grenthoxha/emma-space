@@ -18,5 +18,11 @@ vm.runInNewContext(source.replace('  bootstrapApp();',replacement),context);
   const before=JSON.stringify(api.getState()),bad=Buffer.from('%PDF-this-is-corrupt');const corrupt={...incoming,data:{...incoming.data,pdfMaterials:[{...material,size:bad.length}]},pdfFiles:{[material.id]:model.encode(bad)}};
   await assert.rejects(()=>api.replaceWithRecovery(api.parseBackupPayload(corrupt)));assert.equal(JSON.stringify(api.getState()),before,'A corrupt embedded PDF cannot replace current data');
   assert.throws(()=>api.parseBackupPayload({...backup,pdfFiles:{}}),/mungojnë/);assert.equal(JSON.stringify(api.getState()),before);
-  console.log('PASS: atomic IndexedDB PDF/media storage, full backup round-trip, ID collision remapping, previous-file recovery and non-destructive rejection of a corrupt embedded PDF');
+  // Permanent deletion removes binary bytes unless referenced by pre-import recovery snapshot.
+  const disposable={id:'pdf-temp',subjectId:'sub-1',name:'Temp.pdf',size:changed.length,pages:2,lastPage:1,marks:[]};
+  const withTemp=api.normalizeState({...api.getState(),pdfMaterials:[...api.getState().pdfMaterials,disposable]});api.setState(withTemp);
+  await api.persistStoredState(withTemp,[{id:disposable.id,bytes:changed}],true);assert.deepEqual(await api.readPdfMaterial(disposable.id),changed);
+  const withoutTemp=api.normalizeState({...withTemp,pdfMaterials:withTemp.pdfMaterials.filter(m=>m.id!==disposable.id)});api.setState(withoutTemp);
+  await api.persistStoredState(withoutTemp,[],true,[disposable.id]);await assert.rejects(()=>api.readPdfMaterial(disposable.id),/nuk u gjet/);
+  console.log('PASS: atomic IndexedDB PDF/media storage, permanent deletion, full backup round-trip, ID collision remapping, previous-file recovery and non-destructive rejection of a corrupt embedded PDF');
 })().catch(error=>{console.error(error);process.exitCode=1;});

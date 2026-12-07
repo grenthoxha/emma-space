@@ -2,3 +2,5 @@ avatar.png
 *.tar.gz
 *.tgz
 tmp/
+android-native/.signing/
+android-native/build/
