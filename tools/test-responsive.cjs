@@ -15,5 +15,5 @@ typing=true;context.window.visualViewport.height=420;context.window.visualViewpo
 typing=false;listeners.focusout();flush();assert(!classes.has('keyboard-open'));
 modalOpen=true;context.window.EmmaResponsive.refresh();flush();assert(classes.has('dialog-open'));modalOpen=false;context.window.EmmaResponsive.refresh();flush();assert(!classes.has('dialog-open'));
 const css=fs.readFileSync(path.join(root,'responsive.css'),'utf8');assert(css.includes('minmax(0, 1fr)'));assert(css.includes('prefers-reduced-motion'));assert(css.includes('safe-area-inset-bottom'));assert(css.includes('font-size: 16px'));
-const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');assert(sw.includes('"./responsive.css"'));assert(sw.includes('"./responsive.js"'));
+const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');assert(sw.includes('"./responsive.css'));assert(sw.includes('"./responsive.js'));
 console.log('PASS: measured header/navigation, keyboard viewport, modal scroll lock, safe areas and offline assets');

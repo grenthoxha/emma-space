@@ -200,9 +200,9 @@ public class MainActivity extends Activity {
         });
 
         SharedPreferences bootPrefs = getSharedPreferences(EmmaWidgetProvider.PREFS, Context.MODE_PRIVATE);
-        if (bootPrefs.getInt("apk_version", 0) != 4) {
+        if (bootPrefs.getInt("apk_version", 0) != 5) {
             webView.clearCache(true);
-            bootPrefs.edit().putInt("apk_version", 4).apply();
+            bootPrefs.edit().putInt("apk_version", 5).apply();
         }
 
         if (savedInstanceState != null) {
