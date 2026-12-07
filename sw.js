@@ -1,32 +1,32 @@
-const CACHE_NAME = "emma-space-v28-pdf-notes";
+const CACHE_NAME = "emma-space-v29-pdf-notes";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./schedule-pdf.js",
-  "./pdf-notes-model.js?v=28",
-  "./pdf-notes.js?v=28",
-  "./pdf-notes.css?v=28",
+  "./pdf-notes-model.js?v=29",
+  "./pdf-notes.js?v=29",
+  "./pdf-notes.css?v=29",
   "./vendor/pdf-lib.js",
   "./journal-editor.js",
   "./journal-pdf.js",
   "./space-model.js",
-  "./account-storage.js?v=28",
-  "./life-tools.js?v=28",
-  "./reminders.js?v=28",
-  "./app-improvements.js?v=28",
-  "./improvements.css?v=28",
+  "./account-storage.js?v=29",
+  "./life-tools.js?v=29",
+  "./reminders.js?v=29",
+  "./app-improvements.js?v=29",
+  "./improvements.css?v=29",
   "./responsive.css",
   "./responsive.js",
   "./auth.css",
-  "./auth-config.js?v=28",
+  "./auth-config.js?v=29",
   "./admin.html",
   "./admin.css?v=18",
-  "./admin-service.js?v=28",
-  "./admin-ui.js?v=28",
+  "./admin-service.js?v=29",
+  "./admin-ui.js?v=29",
   "./vendor/supabase.js",
-  "./supabase-auth.js?v=28",
+  "./supabase-auth.js?v=29",
   "./auth-service.js?v=17",
-  "./auth-ui.js?v=28",
+  "./auth-ui.js?v=29",
   "./vendor/pdf.js",
   "./vendor/pdf.worker.js",
   "./manifest.webmanifest",
@@ -36,7 +36,11 @@ const APP_SHELL = [
 ];
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache =>
+      Promise.all(APP_SHELL.map(url => cache.add(new Request(url, { cache: "reload" }))))
+    )
+  );
   self.skipWaiting();
 });
 
