@@ -49,6 +49,11 @@
           demo.innerHTML='<button type="button" data-auth-demo>Hap demon <span aria-hidden="true">→</span></button><small>Provoje aplikacionin · të dhëna prove</small>';
           element.querySelector('.auth-tabs').after(demo);
         }
+        if(!root.EmmaAndroidBridge){
+          const apk=document.createElement('p');apk.className='auth-footnote';apk.dataset.authApk='';
+          apk.innerHTML='<a href="./Emma-Space.apk" download="Emma-Space.apk" class="subtle-button auth-submit" style="display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;margin-top:10px;">📱 Shkarko për Android (.apk)</a>';
+          element.querySelector('.auth-private-note').before(apk);
+        }
         if(mode==='login'&&!service.emailVerificationFirst){
           const passkey=document.createElement('div');passkey.className='auth-passkey-choice';
           passkey.innerHTML=`<button type="button" class="auth-passkey-button" data-auth-passkey ${service.passkeyConfigured?'':'disabled'} aria-describedby="auth-passkey-help"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3M8 8v2m8-2v2m-5-1v5h2m-5 2c2 2 6 2 8 0"/></svg><span>Hyr me passkey</span></button><p id="auth-passkey-help">${service.passkeyConfigured?'Konfirmo me Face ID, Touch ID ose kodin e pajisjes.':'Face ID / passkey · aktivizohet pas lidhjes me serverin.'}</p>`;
@@ -80,6 +85,7 @@
       form.querySelector('[data-step-back]').hidden=!isPhoto;form.querySelector('[type="submit"]').textContent=isPhoto?'Dërgo kërkesën':service.emailVerificationFirst?'Krijo llogarinë':'Vazhdo';
       element.querySelector('.auth-google-choice').hidden=isPhoto;element.querySelector('.auth-tabs').hidden=isPhoto;
       const demo=element.querySelector('.auth-demo-entry');if(demo)demo.hidden=isPhoto;
+      const apk=element.querySelector('[data-auth-apk]');if(apk)apk.hidden=isPhoto;
       element.querySelector('[data-step-account]').toggleAttribute('aria-current',!isPhoto);element.querySelector('[data-step-photo]').toggleAttribute('aria-current',isPhoto);
       const current=element.querySelector(isPhoto?'[data-step-photo]':'[data-step-account]');current.setAttribute('aria-current','step');
       element.querySelector('#auth-heading').textContent=isPhoto?'Një fotografi e jotja':'Regjistrohu';
