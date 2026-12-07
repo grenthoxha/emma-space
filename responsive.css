@@ -1,6 +1,6 @@
 /* Shared responsive layer: presentation only, same data and actions at every size. */
 @media screen {
-  :root { --header-height: 66px; --header-bottom: 126px; --nav-height: 64px; --visual-height: 100dvh; --visual-top: 0px; }
+  :root { --header-height: 66px; --header-bottom: 126px; --nav-height: 64px; --visual-height: 100dvh; --visual-top: 0px; --keyboard-offset: 0px; }
   html { scroll-padding-block: calc(var(--header-bottom) + 12px) calc(var(--nav-height) + 32px + env(safe-area-inset-bottom)); -webkit-text-size-adjust: 100%; }
   .app-shell { overflow: clip; padding-bottom: calc(var(--nav-height) + 76px + env(safe-area-inset-bottom)); }
   .header-slot { min-height: var(--header-height); }
@@ -51,7 +51,12 @@
   .pin-form button { grid-column: 1 / -1; }
   .theme-choice-grid { grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); }
   .theme-choice { min-width: 0; }
-  .keyboard-open .glass-nav { visibility: hidden; pointer-events: none; }
+  .keyboard-open { scroll-behavior: auto !important; }
+  .keyboard-open body { padding-bottom: calc(var(--keyboard-offset, 0px) + 28px); }
+  .keyboard-open .app-shell { padding-bottom: calc(var(--keyboard-offset, 0px) + 44px); }
+  .keyboard-open .glass-nav { display: none !important; visibility: hidden; pointer-events: none; }
+  .keyboard-open .journal-rich-editor { height: auto; min-height: 150px; max-height: max(150px, calc(var(--visual-height) - var(--header-bottom) - 52px)); }
+  .keyboard-open .screen textarea { max-height: max(130px, calc(var(--visual-height) - var(--header-bottom) - 56px)); }
   .keyboard-open .confirm-overlay.quick-add-overlay { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   .keyboard-open .quick-add-modal { max-height: calc(var(--visual-height) - 24px); }
   .dialog-open { overflow: hidden; }

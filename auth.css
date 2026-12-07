@@ -75,7 +75,7 @@ body:not([data-theme="light-blush"])[data-theme] .auth-screen {
 .auth-pending-mark { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 22px; background: var(--auth-soft); color: var(--auth-accent); font-size: 32px; margin: 24px auto; }
 .auth-card button:disabled { cursor: not-allowed; opacity: .55; }
 @media(max-width:480px) {
-  .auth-screen { place-items: start center; padding: max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left)); background: var(--card-bg); }
+  .auth-screen { place-items: start center; padding: max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) calc(max(36px,env(safe-area-inset-bottom)) + var(--keyboard-offset,0px)) max(24px,env(safe-area-inset-left)); background: var(--card-bg); }
   .auth-card { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   .auth-brand { gap: 10px; }
   .auth-brand-mark { width: 52px; height: 52px; border-radius: 18px; }

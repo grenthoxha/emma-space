@@ -6,10 +6,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$defaultKit = Join-Path $env:LOCALAPPDATA 'Temp\fakulteti-android-buildkit'
-if (-not $JavaHome)   { $JavaHome   = Join-Path $defaultKit 'jdk-21.0.13.0.2+1' }
-if (-not $Platform)   { $Platform   = Join-Path $defaultKit 'android-35' }
-if (-not $BuildTools) { $BuildTools = Join-Path $defaultKit 'android-15' }
+$defaultKit = Join-Path $env:LOCALAPPDATA 'Programs\emma-android-buildkit'
+if (-not $JavaHome)   { $JavaHome   = Join-Path $defaultKit 'jdk21' }
+if (-not $Platform)   { $Platform   = Join-Path $defaultKit 'platform-35' }
+if (-not $BuildTools) { $BuildTools = Join-Path $defaultKit 'build-tools' }
 
 $env:JAVA_HOME = (Resolve-Path -LiteralPath $JavaHome).Path
 $env:PATH = (Join-Path $env:JAVA_HOME 'bin') + ';' + $env:PATH

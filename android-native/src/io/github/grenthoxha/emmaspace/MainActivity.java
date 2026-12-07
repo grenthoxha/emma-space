@@ -6,6 +6,7 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
@@ -16,6 +17,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
@@ -28,6 +30,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import java.io.File;
@@ -53,10 +56,18 @@ public class MainActivity extends Activity {
             decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         }
 
+        FrameLayout container = new FrameLayout(this);
+        container.setBackgroundColor(0xFFFBF5F7);
+
         webView = new WebView(this);
         webView.setBackgroundColor(0xFFFBF5F7);
+        container.addView(webView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+
         if (Build.VERSION.SDK_INT >= 30) {
-            webView.setOnApplyWindowInsetsListener((v, insets) -> {
+            container.setOnApplyWindowInsetsListener((v, insets) -> {
                 android.graphics.Insets bars = insets.getInsets(
                         android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime()
                 );
@@ -64,7 +75,7 @@ public class MainActivity extends Activity {
                 return android.view.WindowInsets.CONSUMED;
             });
         }
-        setContentView(webView);
+        setContentView(container);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -187,6 +198,12 @@ public class MainActivity extends Activity {
                 }
             }
         });
+
+        SharedPreferences bootPrefs = getSharedPreferences(EmmaWidgetProvider.PREFS, Context.MODE_PRIVATE);
+        if (bootPrefs.getInt("apk_version", 0) != 4) {
+            webView.clearCache(true);
+            bootPrefs.edit().putInt("apk_version", 4).apply();
+        }
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
