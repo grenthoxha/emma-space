@@ -36,7 +36,7 @@
       if(mode==='google-photo'){
         const form=element.querySelector('#auth-register-form');form.id='auth-google-photo-form';
         form.querySelector('#register-email').closest('label').remove();form.querySelector('.auth-password').remove();form.querySelector('#password-help').remove();form.querySelector('#register-confirm').closest('label').remove();
-        const verified=document.createElement('p');verified.className='auth-google-verified';verified.textContent=email?`Emaili u verifikua: ${email}`:'Emaili u verifikua.';form.prepend(verified);
+        const verified=document.createElement('p');verified.className='auth-google-verified';verified.textContent=email?`Llogaria gati: ${email}`:'Llogaria është gati.';form.prepend(verified);
         form.querySelector('[type="submit"]').textContent='Dërgo fotografinë për miratim';
         const back=document.createElement('button');back.type='button';back.className='subtle-button auth-submit';back.textContent='Kthehu te hyrja';back.setAttribute('data-request-logout','');form.after(back);
       }
@@ -68,7 +68,7 @@
         if(service.emailVerificationFirst){
           element.querySelector('.auth-progress').hidden=true;
           element.querySelector('[type="submit"]').textContent='Krijo llogarinë';
-          const hint=document.createElement('p');hint.className='auth-footnote';hint.textContent='Konfirmo emailin. Pastaj hyr dhe shkrep fotografinë për miratim.';
+          const hint=document.createElement('p');hint.className='auth-footnote';hint.textContent='Krijo llogarinë dhe në hapin tjetër shkrep fotografinë që kërkesa t’i shkojë administratorit.';
           element.querySelector('#auth-register-form').after(hint);
         }
       }
