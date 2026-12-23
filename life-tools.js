@@ -57,5 +57,5 @@
   }
   function counts(state){return {pages:(state.journalPages||[]).length,photos:(state.journalPages||[]).reduce((sum,p)=>sum+(p.photos||[]).length,0)+(state.journalDraft?.photos||[]).length,tasks:(state.studyTasks||[]).length,pdfs:(state.pdfMaterials||[]).filter(m=>!m.deletedAt).length,bytes:new Blob([JSON.stringify(state)]).size+(state.pdfMaterials||[]).reduce((sum,m)=>sum+m.size,0)};}
   function backupDue(meta,now=Date.now()){const last=Number(meta.lastBackupAt||meta.firstUsedAt||now);return meta.backupReminder!==false&&now-last>=7*86400000&&meta.backupDismissedDate!==dateKey(now);}
-  const api={dateKey,validDate,validTime,exceptions,lessonsOn,search,deletion,restore,jobs,counts,backupDue};if(typeof module==='object'&&module.exports)module.exports=api;else root.EmmaLifeTools=api;
+  const api={fold,dateKey,validDate,validTime,exceptions,lessonsOn,search,deletion,restore,jobs,counts,backupDue};if(typeof module==='object'&&module.exports)module.exports=api;else root.EmmaLifeTools=api;
 })(globalThis);

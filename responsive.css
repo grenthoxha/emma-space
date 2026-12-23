@@ -119,6 +119,62 @@
   .arena-controls { padding-top: 12px; }
 }
 
+/* Compact rows shared by Home, Study and the weekly plan. */
+@media screen {
+  .routine-screen > h1, .profile-screen > h1 { font-family: "Playfair Display", Georgia, serif; font-weight: 600; letter-spacing: -.02em; text-align: left; }
+  body:has(#fullscreen-focus-arena:not(.hidden)) .confirm-overlay { z-index: 10000; }
+  .home-agenda { display: grid; margin: 0 0 12px; border: 1px solid var(--card-border); border-radius: 18px; background: var(--card-bg); overflow: hidden; }
+  .home-agenda button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: 0; background: none; color: var(--text-main); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+  .home-agenda button + button { border-top: 1px solid var(--line); }
+  .home-agenda .ui-line-icon { color: var(--rose); flex-shrink: 0; }
+  .home-agenda b { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .home-agenda small { color: var(--text-lead); font-size: 12px; white-space: nowrap; }
+  .home-agenda span { color: var(--text-muted); font-size: 18px; line-height: 1; }
+  .priority-form { flex-direction: row; }
+  .priority-form input { min-width: 0; }
+  .priority-form button { width: 46px; min-width: 46px; min-height: 46px; padding: 0; font-size: 20px; }
+  .study-sub-tab-btn small { font-size: .85em; opacity: .65; font-weight: 600; }
+  .task-details { flex: 1; cursor: pointer; }
+  .task-details b { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.35; }
+  .task-item.completed .task-details b { text-decoration: line-through; opacity: .7; }
+  .task-item.completed .task-check-btn { color: var(--rose); border-color: var(--rose); }
+  .task-check-btn { position: relative; }
+  .task-check-btn::after { content: ''; position: absolute; inset: -11px; }
+  .task-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .task-actions .subtle-button { min-width: 40px; min-height: 40px; padding: 0 10px; font-size: 11px; }
+  .task-actions [data-delete-task] { color: var(--rose); padding: 0; }
+  .exam-card-actions .subtle-button { min-width: 40px; min-height: 40px !important; }
+  .flashcard-list-row [data-edit-flashcard] { flex: 1; cursor: pointer; }
+  .flashcard-list-row > button { min-width: 40px; min-height: 40px !important; }
+  .subject-card-delete { min-width: 40px; min-height: 40px; }
+  .plan-summary { margin: 4px 0 14px; color: var(--text-lead); font-size: 13px; }
+  .plan-actions { display: flex; gap: 8px; margin-bottom: 14px; }
+  button.plan-item { width: 100%; border: 0; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+  button.plan-item.exam { color: var(--accent-blue); }
+  .subjects-grid[hidden] { display: none; }
+  .journal-screen .journal-top-bar { margin-bottom: 10px; }
+  .journal-search-wrap, .journal-search-wrap .journal-search-input { max-width: none; }
+  #journal-draft-status:empty { display: none; }
+  .floating-focus-pill { bottom: calc(var(--nav-height) + 24px + env(safe-area-inset-bottom)); padding: 4px 6px 4px 12px; }
+  .keyboard-open .floating-focus-pill { display: none; }
+  body:has(.floating-focus-pill:not(.hidden)):not(:has(#app-undo-toast)) .bloom-toast { bottom: calc(var(--nav-height) + 86px + env(safe-area-inset-bottom)); }
+  .mini-pill-left { min-height: 40px; padding: 0 4px; border: 0; background: none; font: inherit; }
+  .mini-pill-btn { width: 40px; height: 40px; }
+  .routine-remove-btn { border: 0; background: none; cursor: pointer; }
+}
+
+@media screen and (max-width: 768px) {
+  .task-actions [data-focus-on-task] span { display: none; }
+  .plan-week-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; overflow: visible; padding: 0; }
+  .plan-day-card { min-height: 0; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 2px 12px; align-items: center; }
+  .plan-day-card > * { grid-column: 2; }
+  .plan-day-card > .badge-tag { grid-column: 1; grid-row: 1; justify-self: start; }
+  .plan-day-card > h3 { grid-column: 1; grid-row: 2; font-size: 14px; margin: 0; }
+  .plan-day-card > .gentle-empty { grid-row: 1 / 3; }
+  .plan-day-card > .badge-tag ~ .plan-item { margin: 2px 0; min-height: 44px; }
+  .plan-day-card > h3 + .plan-item { grid-row: 1 / 3; }
+}
+
 @media screen and (max-width: 768px) {
   :root { --header-bottom: 68px; }
   .app-shell { padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) calc(var(--nav-height) + 22px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
@@ -145,16 +201,17 @@
   :is(input:not([type='checkbox']):not([type='radio']), textarea, select, [contenteditable='true']) { font-size: 16px; }
   .clean-input, .clean-select { min-height: 46px; }
   .clean-form, .hub-card { max-width: 100%; }
-  .study-sub-tabs.with-schedule { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .study-sub-tab-btn { min-height: 44px; font-size: 12px; padding: 8px; }
+  .study-sub-tabs.with-schedule { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .study-sub-tab-btn { min-height: 44px; font-size: 12px; padding: 6px 2px; gap: 4px; }
   .task-filter-bar, .task-meta, .subject-stats-pills, .exam-card-actions { flex-wrap: wrap; }
   .task-list-item, .task-item { min-width: 0; }
   .subject-study-workspace, .subject-tool-panel { padding: 14px; }
   .subject-workspace-head { flex-wrap: wrap; gap: 12px; }
   .subject-note-date-row { flex-wrap: wrap; }
-  .school-schedule-days { grid-template-columns: repeat(7, minmax(44px, 1fr)); overflow-x: auto; padding-bottom: 6px; }
-  .school-schedule-lesson { grid-template-columns: 48px minmax(0, 1fr); gap: 8px 12px; }
-  .school-schedule-actions { grid-column: 2; justify-content: flex-start; flex-wrap: wrap; }
+  .school-schedule-days { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .school-schedule-days .school-schedule-day { min-width: 0; padding-inline: 0; }
+  .school-schedule-lesson { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; }
+  .school-schedule-actions { justify-content: flex-end; }
   .school-schedule-actions button { min-height: 44px; min-width: 44px; }
   .composer-header-row { align-items: flex-start; }
   .composer-header-row > span:last-child { font-size: 11px !important; }
@@ -198,9 +255,9 @@
   .quick-add-icon-grid button { min-height: 44px; }
   .confirm-modal, .focus-picker-modal, .shortcuts-modal { padding: 20px 16px; }
   .bloom-toast { border-radius: 16px; padding: 10px 16px; }
-  :is(.school-schedule-days, .plan-week-grid, .prompts-carousel, .quick-task-templates) { scrollbar-width: thin !important; scrollbar-color: var(--line) transparent; }
-  :is(.school-schedule-days, .plan-week-grid, .prompts-carousel, .quick-task-templates)::-webkit-scrollbar { display: block !important; height: 4px !important; }
-  :is(.school-schedule-days, .plan-week-grid, .prompts-carousel, .quick-task-templates)::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+  :is(.school-schedule-days, .prompts-carousel, .quick-task-templates) { scrollbar-width: thin !important; scrollbar-color: var(--line) transparent; }
+  :is(.school-schedule-days, .prompts-carousel, .quick-task-templates)::-webkit-scrollbar { display: block !important; height: 4px !important; }
+  :is(.school-schedule-days, .prompts-carousel, .quick-task-templates)::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
 }
 
 @media screen and (max-width: 768px) and (pointer: coarse) {
