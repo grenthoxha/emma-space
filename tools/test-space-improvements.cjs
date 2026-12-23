@@ -22,7 +22,15 @@ assert.throws(()=>api.parseBackupPayload({format:'emma-space-backup',version:999
 assert.equal(api.parseBackupPayload({format:'emma-space-backup',version:7,data:state}).journalDraft.title,state.journalDraft.title);
 const temp=path.join(root,'tmp','pdfs');fs.mkdirSync(temp,{recursive:true});
 fs.writeFileSync(path.join(temp,'improvements-backup.json'),JSON.stringify({format:'emma-space-backup',version:7,data:state}));
-console.log('PASS: priorities, non-destructive selection, daily history, schedules, rich text, drafts, backup validation and UI markup');
+const now=new Date(2026,11,23,1,0),at=(d,h,m=0)=>new Date(2026,11,d,h,m);
+assert.deepEqual(model.sortTasks([{id:'none',dueDate:''},{id:'late',dueDate:'2026-12-24',dueTime:''},{id:'noon',dueDate:'2026-12-24',dueTime:'12:00'},{id:'old',dueDate:'2026-12-20'}]).map(t=>t.id),['old','noon','late','none']);
+assert.equal(model.examCountdown(at(24,9),now).text,'Nesër, 09:00','Tomorrow follows the calendar, not a 24-hour window');
+assert.equal(model.examCountdown(at(23,9),now).text,'Sot, pas 8 orësh');assert.equal(model.examCountdown(at(26,1),now).text,'Edhe 3 ditë');assert.equal(model.examCountdown(at(22,1),now).status,'done');
+const exams=[{id:'far',dateTime:'2027-01-20T10:00'},{id:'past',dateTime:'2026-12-01T10:00'},{id:'near',dateTime:'2026-12-24T09:00'},{id:'undated',dateTime:''}],split=model.splitExams(exams,now);
+assert.deepEqual(split.upcoming.map(e=>e.id),['near','far','undated']);assert.deepEqual(split.past.map(e=>e.id),['past']);
+const attention=model.agenda({exams,studyTasks:[{dueDate:'2026-12-22'},{dueDate:'2026-12-22',completed:true},{dueDate:'2026-12-23'}],subjects:[{id:'s'}],flashcards:[{subjectId:'s',dueDate:'2026-12-23'},{subjectId:'s',dueDate:'2026-12-24'},{subjectId:'removed',dueDate:'2026-12-01'}]},now);
+assert.deepEqual([attention.overdue,attention.exam.id,attention.cards],[1,'near',1]);
+console.log('PASS: task order, exam countdown and home agenda, non-destructive selection, daily history, schedules, rich text, drafts, backup validation and UI markup');
 if(process.argv.includes('--pdf'))(async()=>{
   const {createCanvas,loadImage}=require('C:/Users/hoxha/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/@napi-rs/canvas');
   const entries=[...state.journalPages,{...state.journalPages[0],id:'long',title:'Një kujtim i gjatë për kontrollin e faqeve',body:'',photos:[],content:[{type:'text',text:('Shkronjat ë dhe ç duhet të ruhen qartë. Një ditë e bukur, një kujtim i çmuar.\n').repeat(90)}]}];

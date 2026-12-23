@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="Emma’s Space">
   <title>Emma’s Space</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="improvements.css?v=30">
-  <link rel="stylesheet" href="pdf-notes.css?v=30">
+  <link rel="stylesheet" href="improvements.css?v=31">
+  <link rel="stylesheet" href="pdf-notes.css?v=31">
   <link rel="apple-touch-icon" href="icon-192.png">
   <style>
 /* ==========================================================================
@@ -5086,28 +5086,28 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
 .journal-rich-editor strong, .journal-entry-content strong { font-weight: 700; }
 .journal-rich-editor em, .journal-entry-content em { font-style: italic; }
 </style>
-<link rel="stylesheet" href="./responsive.css?v=30">
-<link rel="stylesheet" href="./auth.css?v=30">
+<link rel="stylesheet" href="./responsive.css?v=31">
+<link rel="stylesheet" href="./auth.css?v=31">
 </head>
 <body data-theme="light-blush">
   <div id="app" aria-live="polite"></div>
 
   <script src="./schedule-pdf.js"></script>
-  <script src="./pdf-notes-model.js?v=30"></script>
-  <script src="./pdf-notes.js?v=30"></script>
+  <script src="./pdf-notes-model.js?v=31"></script>
+  <script src="./pdf-notes.js?v=31"></script>
   <script src="./journal-editor.js"></script>
-  <script src="./space-model.js"></script>
-  <script src="./account-storage.js?v=30"></script>
-  <script src="./life-tools.js?v=30"></script>
-  <script src="./reminders.js?v=30"></script>
-  <script src="./app-improvements.js?v=30"></script>
+  <script src="./space-model.js?v=31"></script>
+  <script src="./account-storage.js?v=31"></script>
+  <script src="./life-tools.js?v=31"></script>
+  <script src="./reminders.js?v=31"></script>
+  <script src="./app-improvements.js?v=31"></script>
   <script src="./journal-pdf.js"></script>
-  <script src="./responsive.js?v=30"></script>
-  <script src="./auth-config.js?v=30"></script>
+  <script src="./responsive.js?v=31"></script>
+  <script src="./auth-config.js?v=31"></script>
   <script src="./vendor/supabase.js"></script>
-  <script src="./supabase-auth.js?v=30"></script>
+  <script src="./supabase-auth.js?v=31"></script>
   <script src="./auth-service.js?v=17"></script>
-  <script src="./auth-ui.js?v=30"></script>
+  <script src="./auth-ui.js?v=31"></script>
   <script>
 (() => {
   "use strict";
@@ -5856,11 +5856,12 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
 
   function dueBadgeHTML(dateText) {
     const days = daysUntil(dateText);
-    if (days < 0) return `<span class="badge-tag urgent">⚠️ ${Math.abs(days)} ditë me vonesë</span>`;
-    if (days === 0) return `<span class="badge-tag urgent">🔴 Sot</span>`;
-    if (days === 1) return `<span class="badge-tag soon">🟠 Nesër</span>`;
-    if (days <= 3) return `<span class="badge-tag soon">🟡 Pas ${days} ditësh</span>`;
-    return `<span class="badge-tag">📅 ${dateText}</span>`;
+    if (!dateText) return "";
+    if (days < 0) return `<span class="badge-tag urgent">${Math.abs(days)} ditë me vonesë</span>`;
+    if (days === 0) return `<span class="badge-tag urgent">Sot</span>`;
+    if (days === 1) return `<span class="badge-tag soon">Nesër</span>`;
+    if (days <= 3) return `<span class="badge-tag soon">Pas ${days} ditësh</span>`;
+    return `<span class="badge-tag">${subjectNoteDateLabel(dateText)}</span>`;
   }
 
   function prettyAlbanianDate(isoString) {
@@ -5893,36 +5894,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     const target = new Date(isoString);
     if (isNaN(target.getTime())) return { text: "Datë e pavlefshme", status: "normal", hoursLeft: 9999 };
     
-    const now = new Date();
-    const diffMs = target.getTime() - now.getTime();
-
-    if (diffMs <= 0) {
-      const diffHoursAgo = Math.abs(diffMs) / (1000 * 60 * 60);
-      if (diffHoursAgo < 6) {
-        return { text: "🔥 Po mbahet / Sot!", status: "urgent", hoursLeft: 0 };
-      }
-      return { text: "✅ Përfundoi", status: "done", hoursLeft: -1 };
-    }
-
-    const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
-    const days = Math.floor(totalHours / 24);
-    const hours = totalHours % 24;
-    const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-
-    let status = "normal";
-    if (totalHours < 24) status = "urgent";
-    else if (totalHours < 72) status = "soon";
-
-    if (days === 0) {
-      if (hours === 0) {
-        return { text: `⚠️ Edhe ${mins} min!`, status, hoursLeft: totalHours };
-      }
-      return { text: `⚠️ Edhe ${hours} orë e ${mins} min`, status, hoursLeft: totalHours };
-    }
-    if (days === 1) {
-      return { text: `⏳ Nesër (${hours} orë mbetur)`, status, hoursLeft: totalHours };
-    }
-    return { text: `⏳ Edhe ${days} ditë e ${hours} orë`, status, hoursLeft: totalHours };
+    return EmmaSpaceModel.examCountdown(target);
   }
 
   
@@ -5970,6 +5942,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     overlay.innerHTML = htmlContent;
     overlay.classList.remove("hidden");
     overlay.classList.toggle("quick-add-overlay", Boolean(overlay.querySelector(".quick-add-modal")));
+    trackLayer();
 
     overlay.onclick = (event) => {
       if (event.target === overlay && !overlay.classList.contains("quick-add-overlay")) closeCustomModal();
@@ -5986,7 +5959,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     if (!warning) return;
 
     const conflicts = dateValue && timeValue
-      ? (state.studyTasks || []).filter(task => !task.completed && task.dueDate === dateValue && task.dueTime === timeValue)
+      ? (state.studyTasks || []).filter(task => !task.completed && task.id !== document.getElementById("task-form")?.dataset.taskId && task.dueDate === dateValue && task.dueTime === timeValue)
       : [];
 
     if (!conflicts.length) {
@@ -6004,26 +5977,28 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
 
   function showQuickTaskModal(prefill = {}) {
     quickTaskDirty = false;
-    const exams = (state.exams || []).filter(exam => !exam.completed);
+    const editing = prefill.id ? prefill : null;
+    const exams = (state.exams || []).filter(exam => !exam.completed && (EmmaSpaceModel.examUpcoming(exam) || exam.id === prefill.examId));
+    const minuteOptions = [...new Set([15, 25, 30, 45, 60, 90, Number(prefill.minutes) || 25])].sort((a, b) => a - b);
     showCustomModal(`
       <div class="quick-add-modal quick-task-modal" role="dialog" aria-modal="true" aria-labelledby="quick-task-heading">
-        <form id="task-form" class="quick-add-form" novalidate>
+        <form id="task-form" class="quick-add-form" data-task-id="${editing ? escapeHTML(editing.id) : ''}" novalidate>
           <div class="quick-add-main">
-            <label id="quick-task-heading" class="sr-only" for="study-task">Detyrë e re</label>
+            <label id="quick-task-heading" class="sr-only" for="study-task">${editing ? "Ndrysho detyrën" : "Detyrë e re"}</label>
             <div class="quick-task-title-shell">
-              <span class="quick-task-mark" aria-hidden="true">+</span>
+              <span class="quick-task-mark" aria-hidden="true">${editing ? "✎" : "+"}</span>
               <div class="quick-task-title-copy">
-                <input id="study-task" class="quick-add-title" maxlength="180" placeholder="Çfarë duhet bërë?" autocomplete="off" aria-describedby="quick-task-hint quick-task-error">
-                <span id="quick-task-hint" class="quick-add-hint">Shkruaje detyrën dhe caktoje më poshtë.</span>
+                <input id="study-task" class="quick-add-title" maxlength="180" placeholder="Çfarë duhet bërë?" value="${escapeHTML(prefill.title || "")}" autocomplete="off" aria-describedby="quick-task-hint quick-task-error">
+                <span id="quick-task-hint" class="quick-add-hint">${editing ? "Ndrysho çfarë dëshiron, pastaj ruaje." : "Shkruaje detyrën dhe caktoje më poshtë."}</span>
               </div>
             </div>
             <div id="quick-task-error" class="quick-add-error" role="alert" aria-live="polite"></div>
             <div id="quick-task-success" class="quick-add-success" role="status" aria-live="polite"></div>
-            <div class="quick-task-templates" aria-label="Modele të gatshme">
+            ${editing ? "" : `<div class="quick-task-templates" aria-label="Modele të gatshme">
               <span class="quick-task-templates-label">Modele:</span>
               <button type="button" class="quick-task-template-chip" data-task-template="Përsërit kapitullin">Përsërit kapitullin</button>
               <button type="button" class="quick-task-template-chip" data-task-template="Përgatitu për test">Përgatitu për test</button>
-            </div>
+            </div>`}
             <div class="quick-add-options">
               <label class="quick-add-field">
                 <span class="quick-add-field-icon" aria-hidden="true">📅</span>
@@ -6054,7 +6029,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
                 <span class="quick-add-field-body">
                   <small>Fokusi</small>
                   <select id="task-minutes" aria-label="Kohëzgjatja">
-                    ${[15, 25, 30, 45, 60, 90].map(minutes => `<option value="${minutes}" ${Number(prefill.minutes || 25) === minutes ? "selected" : ""}>${minutes} min</option>`).join("")}
+                    ${minuteOptions.map(minutes => `<option value="${minutes}" ${Number(prefill.minutes || 25) === minutes ? "selected" : ""}>${minutes} min</option>`).join("")}
                   </select>
                 </span>
               </label>
@@ -6075,7 +6050,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
           </div>
           <div class="quick-add-footer">
             <button type="button" class="subtle-button" id="btn-close-modal">Anulo</button>
-            <button type="submit" class="primary-button" id="quick-task-submit">Shto detyrën</button>
+            <button type="submit" class="primary-button" id="quick-task-submit">${editing ? "Ruaj" : "Shto detyrën"}</button>
           </div>
         </form>
       </div>
@@ -6111,12 +6086,13 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
   }
 
   function showQuickExamModal(prefill = {}) {
+    const editing = prefill.id ? prefill : null;
     showCustomModal(`
       <div class="quick-add-modal" role="dialog" aria-modal="true" aria-labelledby="quick-exam-heading">
-        <form id="exam-form" class="quick-add-form">
+        <form id="exam-form" class="quick-add-form" data-exam-id="${editing ? escapeHTML(editing.id) : ''}">
           <div class="quick-add-main">
-            <label id="quick-exam-heading" class="sr-only" for="exam-title">Provim i ri</label>
-            <input id="exam-title" class="quick-add-title" maxlength="180" placeholder="Cilin provim ose test ke?" autocomplete="off" required>
+            <label id="quick-exam-heading" class="sr-only" for="exam-title">${editing ? "Ndrysho provimin" : "Provim i ri"}</label>
+            <input id="exam-title" class="quick-add-title" maxlength="180" placeholder="Cilin provim ose test ke?" value="${escapeHTML(prefill.title || "")}" autocomplete="off" required>
             <span class="quick-add-hint">Vendos datën dhe lidhe me lëndën përkatëse.</span>
             <div class="quick-add-options">
               <label class="quick-add-field quick-add-wide-field">
@@ -6128,21 +6104,21 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
               </label>
               <label class="quick-add-field quick-add-wide-field">
                 <span aria-hidden="true">📅</span>
-                <input type="datetime-local" id="exam-datetime" aria-label="Data dhe ora e provimit" required>
+                <input type="datetime-local" id="exam-datetime" value="${escapeHTML((prefill.dateTime || "").slice(0, 16))}" aria-label="Data dhe ora e provimit" required>
               </label>
               <label class="quick-add-field quick-add-wide-field">
                 <span aria-hidden="true">📍</span>
-                <input id="exam-location" maxlength="120" placeholder="Vendi (opsionale)" aria-label="Vendi i provimit">
+                <input id="exam-location" maxlength="120" value="${escapeHTML(prefill.location || "")}" placeholder="Vendi (opsionale)" aria-label="Vendi i provimit">
               </label>
               <label class="quick-add-field quick-add-wide-field">
                 <span aria-hidden="true">📝</span>
-                <input id="exam-notes" maxlength="240" placeholder="Shënim i shkurtër" aria-label="Shënim për provimin">
+                <input id="exam-notes" maxlength="240" value="${escapeHTML(prefill.notes || "")}" placeholder="Shënim i shkurtër" aria-label="Shënim për provimin">
               </label>
             </div>
           </div>
           <div class="quick-add-footer">
             <button type="button" class="subtle-button" id="btn-close-modal">Anulo</button>
-            <button type="submit" class="primary-button">Shto provimin</button>
+            <button type="submit" class="primary-button">${editing ? "Ruaj" : "Shto provimin"}</button>
           </div>
         </form>
       </div>
@@ -6152,29 +6128,53 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     requestAnimationFrame(() => document.getElementById("exam-title")?.focus());
   }
 
-  function showQuickSubjectModal() {
-    selectedSubjectIcon = selectedSubjectIcon || "📚";
+  function showQuickSubjectModal(editing = null) {
+    selectedSubjectIcon = editing?.icon || selectedSubjectIcon || "📚";
+    const icons = ["🩺", "🧪", "📚", "📐", "🔬", "🌿", "⚖️", "💻", "🎨", "✍️", "🌍", "🧠", "💊", "📊", "🎯"];
+    if (!icons.includes(selectedSubjectIcon)) icons.unshift(selectedSubjectIcon);
     showCustomModal(`
       <div class="quick-add-modal" role="dialog" aria-modal="true" aria-labelledby="quick-subject-heading">
-        <form id="subject-form" class="quick-add-form">
+        <form id="subject-form" class="quick-add-form" data-subject-id="${editing ? escapeHTML(editing.id) : ''}">
           <div class="quick-add-main">
-            <label id="quick-subject-heading" class="sr-only" for="study-subject">Lëndë e re</label>
-            <input id="study-subject" class="quick-add-title" maxlength="120" placeholder="Emri i lëndës" autocomplete="off" required>
+            <label id="quick-subject-heading" class="sr-only" for="study-subject">${editing ? "Ndrysho lëndën" : "Lëndë e re"}</label>
+            <input id="study-subject" class="quick-add-title" maxlength="120" placeholder="Emri i lëndës" value="${escapeHTML(editing?.name || "")}" autocomplete="off" required>
             <span class="quick-add-hint">Zgjidh një ikonë që ta dallosh më lehtë.</span>
             <div class="quick-add-icon-grid" aria-label="Zgjidh ikonën">
-              ${["🩺", "🧪", "📚", "📐", "🔬", "🌿", "⚖️", "💻", "🎨", "✍️", "🌍", "🧠", "💊", "📊", "🎯"].map(icon => `
+              ${icons.map(icon => `
                 <button type="button" class="icon-pick-btn ${selectedSubjectIcon === icon ? "selected" : ""}" data-choose-icon="${icon}" aria-label="Ikona ${icon}">${icon}</button>
               `).join("")}
             </div>
           </div>
           <div class="quick-add-footer">
             <button type="button" class="subtle-button" id="btn-close-modal">Anulo</button>
-            <button type="submit" class="primary-button">Shto lëndën</button>
+            <button type="submit" class="primary-button">${editing ? "Ruaj" : "Shto lëndën"}</button>
           </div>
         </form>
       </div>
     `);
     requestAnimationFrame(() => document.getElementById("study-subject")?.focus());
+  }
+
+  function showFlashcardModal(card) {
+    showCustomModal(`
+      <div class="quick-add-modal" role="dialog" aria-modal="true" aria-labelledby="flashcard-edit-heading">
+        <form id="flashcard-edit-form" class="quick-add-form flashcard-form" data-card-id="${escapeHTML(card.id)}">
+          <div class="quick-add-main">
+            <h2 id="flashcard-edit-heading">Ndrysho kartelën</h2>
+            <label class="flashcard-field"><span>Pyetja</span><textarea name="question" maxlength="500" required>${escapeHTML(card.question)}</textarea></label>
+            <label class="flashcard-field"><span>Përgjigjja e saktë</span><textarea name="answer" maxlength="900" required>${escapeHTML(card.answer)}</textarea></label>
+          </div>
+          <div class="quick-add-footer">
+            <button type="button" class="subtle-button" id="btn-close-modal">Anulo</button>
+            <button type="submit" class="primary-button">Ruaj</button>
+          </div>
+        </form>
+      </div>`);
+  }
+
+  function showShortcutsModal() {
+    const rows = [["1", "Sot"], ["2", "Studimi"], ["3", "Plani"], ["4", "Ditari"], ["5", "Rutinat"], ["6", "Profili"], ["N", "Detyrë e re"], ["F", "Ekrani i fokusit"], ["Space", "Pauzë / vazhdo"], ["T", "Ndërro pamjen"], ["M", "Tingujt"], ["Esc", "Mbyll"]];
+    showCustomModal(`<div class="shortcuts-modal" role="dialog" aria-modal="true" aria-labelledby="shortcuts-heading"><h2 id="shortcuts-heading">Shkurtoret</h2><div class="shortcuts-grid">${rows.map(([key, label]) => `<div class="shortcut-row"><span>${label}</span><kbd>${key}</kbd></div>`).join("")}</div><button type="button" class="subtle-button" id="btn-close-modal">Mbyll</button></div>`);
   }
 
   function showConfirm(title, message, onConfirm, confirmText = "Po, vazhdo", cancelText = "Anulo", onCancel = null) {
@@ -6319,7 +6319,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
 
     const toggleBtn = document.getElementById("arena-toggle-btn");
     if (toggleBtn) {
-      toggleBtn.textContent = focus.active ? "⏸️ Ndalo" : "▶️ Nis";
+      toggleBtn.textContent = focus.active ? "⏸️ Pauzë" : (state.focusSession ? "▶️ Vazhdo" : "▶️ Nis");
       toggleBtn.className = focus.active ? "arena-btn arena-subtle-btn" : "arena-btn arena-primary-btn";
     }
 
@@ -6387,7 +6387,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       <div class="arena-controls">
         <button id="arena-sub-5m" class="arena-btn arena-subtle-btn" title="Zbrit 5 minuta">−5 Min</button>
         <button id="arena-toggle-btn" class="arena-btn ${focus.active ? 'arena-subtle-btn' : 'arena-primary-btn'}">
-          ${focus.active ? '⏸️ Ndalo' : '▶️ Nis Fokusin'}
+          ${focus.active ? '⏸️ Pauzë' : '▶️ Nis'}
         </button>
         <button id="arena-add-5m" class="arena-btn arena-subtle-btn" title="Shto 5 minuta">+5 Min</button>
         <button id="arena-lock-btn" class="arena-btn arena-subtle-btn ${focusLocked ? 'locked' : ''}">
@@ -6400,6 +6400,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     `;
 
     arena.classList.remove("hidden");
+    trackLayer();
     requestScreenWakeLock();
     try {
       if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
@@ -6410,7 +6411,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     updateArenaDOM();
   }
 
-  function closeFocusFullscreen() {
+  function closeFocusFullscreen(keepSound = false) {
     if (focusLocked) {
       showConfirm("Fokusi është i Kyçur 🔒", "A dëshiron vërtet të çkyçësh fokusin dhe të dalësh para kohe?", () => {
         focusLocked = false;
@@ -6424,7 +6425,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       arena.classList.add("hidden");
       arena.innerHTML = "";
     }
-    stopAmbientSound();
+    if (!keepSound) stopAmbientSound();
     releaseScreenWakeLock();
     try {
       if (document.exitFullscreen && document.fullscreenElement) {
@@ -6499,20 +6500,20 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
      Active Focus Session Guard (Luxury Visual Card with Stats)
      ========================================================================== */
   function checkActiveFocusBeforeNew(onProceed) {
-    if (focus.active && focus.seconds > 0) {
-      const elapsedMins = Math.max(0, Math.floor((focus.minutes * 60 - focus.seconds) / 60));
+    if (hasFocusSession() && focus.seconds > 0) {
+      const elapsedMins = focusElapsedMinutes();
       const remainingTimeStr = formatTimer(focus.seconds);
 
       showCustomModal(`
         <div class="active-focus-guard-modal">
           <div class="guard-modal-top">
-            <span class="active-pulse-badge"><span class="pulse-focus-dot"></span> SESION AKTIV NË SFOND</span>
+            <span class="active-pulse-badge"><span class="pulse-focus-dot"></span> ${focus.active ? "SESION AKTIV" : "SESION NË PAUZË"}</span>
             <button class="subtle-button" id="btn-close-modal" style="min-height: 28px; padding: 0 8px;">✕</button>
           </div>
 
-          <h2 style="font-size: 22px; margin: 12px 0 6px;">Ke një sesion që po ecën</h2>
+          <h2 style="font-size: 22px; margin: 12px 0 6px;">Ke një sesion të hapur</h2>
           <p style="color: var(--text-lead); font-size: 13.5px; margin: 0 0 16px;">
-            Kohëmatësi yt është duke numëruar mbrapsht me sukses:
+            Vazhdoje, ose nis një të ri. Minutat e kryera ruhen.
           </p>
 
           <div class="guard-stats-grid">
@@ -6558,19 +6559,8 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
           resetBtn.onclick = () => {
             overlay.classList.add("hidden");
             overlay.innerHTML = "";
-            if (elapsedMins >= 1) {
-              state.focusRecords.push({
-                date: today(),
-                minutes: elapsedMins,
-                subjectId: focus.subjectId || undefined
-              });
-              save();
-              bloomToast(`U ruajtën ${elapsedMins} minuta studim të kryera! 🌸`);
-            }
-            clearInterval(focus.timer);
-            focus.active = false;
-            clearFocusSession();
-            updateTimerDOM();
+            const savedMins = endFocusSession();
+            if (savedMins) bloomToast(`U ruajtën ${savedMins} minuta studim të kryera! 🌸`);
             onProceed();
           };
         }
@@ -6706,13 +6696,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     clearInterval(focus.timer);
     focus.active = true;
     persistFocusSession();
-    focus.timer = setInterval(() => {
-      focus.seconds -= 1;
-      updateTimerDOM();
-      if (focus.seconds <= 0) {
-        finishFocusSession();
-      }
-    }, 1000);
+    startFocusTicker();
 
     // Close modal
     const overlay = document.getElementById("confirm-overlay");
@@ -6729,7 +6713,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       updateArenaDOM();
       bloomToast(`Fokusi nisi në Ekran të Plotë (${focus.minutes}m) ⏱️`);
     } else {
-      closeFocusFullscreen();
+      closeFocusFullscreen(true);
       bloomToast(`Fokusi nisi në sfond (${focus.minutes}m) 📱. Mund të lundrosh lirisht!`);
     }
   }
@@ -6757,6 +6741,67 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     save();
   }
 
+  const hasFocusSession = () => focus.active || !!state.focusSession;
+  const focusElapsedMinutes = () => Math.max(0, Math.floor((focus.minutes * 60 - focus.seconds) / 60));
+
+  // The end time is the source of truth, so throttled background tabs never drift.
+  function tickFocus() {
+    if (!focus.active) return;
+    const endAt = state.focusSession?.endAt;
+    focus.seconds = endAt ? Math.max(0, Math.ceil((endAt - Date.now()) / 1000)) : Math.max(0, focus.seconds - 1);
+    updateTimerDOM();
+    if (focus.seconds <= 0) finishFocusSession();
+  }
+
+  function startFocusTicker() {
+    clearInterval(focus.timer);
+    focus.timer = setInterval(tickFocus, 1000);
+  }
+
+  function toggleFocus() {
+    if (focus.active) {
+      tickFocus();
+      if (!focus.active) return;
+      clearInterval(focus.timer);
+      focus.active = false;
+    } else {
+      focus.active = true;
+      startFocusTicker();
+      playSound("click");
+    }
+    persistFocusSession();
+    updateTimerDOM();
+  }
+
+  function adjustFocus(minutes) {
+    // Move both values so minutes already studied stay counted.
+    focus.minutes += minutes;
+    focus.seconds += minutes * 60;
+    persistFocusSession();
+    updateTimerDOM();
+  }
+
+  // Ends the session early and keeps the minutes already studied.
+  function endFocusSession() {
+    const minutes = focusElapsedMinutes();
+    clearInterval(focus.timer);
+    focus.active = false;
+    if (minutes >= 1) state.focusRecords.push({ date: today(), minutes, subjectId: focus.subjectId || undefined });
+    focus.seconds = focus.minutes * 60;
+    clearFocusSession();
+    stopAmbientSound();
+    updateTimerDOM();
+    return minutes;
+  }
+
+  function confirmEndFocus() {
+    showConfirm("Përfundo fokusin", "Kohëmatësi do të mbyllet. Minutat e studiuara deri tani ruhen.", () => {
+      const minutes = endFocusSession();
+      render();
+      bloomToast(minutes ? `U ruajtën ${minutes} minuta studim ♡` : "Sesioni i fokusit u mbyll.");
+    }, "Po, përfundoje");
+  }
+
   function clearFocusSession() {
     state.focusSession = null;
     save();
@@ -6764,22 +6809,25 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
 
   function hydrateFocusSession() {
     const saved = state.focusSession;
-    if (!saved) return;
+    if (!saved || sessionExited) return;
     focus.minutes = saved.minutes || 25;
     focus.subjectId = saved.subjectId || "";
     focus.seconds = saved.active && saved.endAt ? Math.max(0, Math.ceil((saved.endAt - Date.now()) / 1000)) : Math.max(0, saved.seconds || 0);
-    focus.active = !sessionExited && !!saved.active && focus.seconds > 0;
+    focus.active = !!saved.active && focus.seconds > 0;
     focus.saved = false;
     if (focus.active) {
-      focus.timer = setInterval(() => {
-        focus.seconds = Math.max(0, focus.seconds - 1);
-        updateTimerDOM();
-        if (focus.seconds <= 0) finishFocusSession();
-      }, 1000);
+      startFocusTicker();
     } else if (focus.seconds <= 0) {
+      // The session ran to its end while the app was closed: keep its minutes.
+      if (saved.active && saved.endAt) {
+        state.focusRecords.push({ date: studyDayKey(new Date(saved.endAt)), minutes: focus.minutes, subjectId: focus.subjectId || undefined });
+        bloomToast(`Fokusi përfundoi: ${focus.minutes} minuta u ruajtën ♡`);
+      }
       focus.seconds = focus.minutes * 60;
       clearFocusSession();
     }
+    if (route() === "home" && document.getElementById("home-hero-aside")) render();
+    else updateTimerDOM();
   }
 
   function formatTimer(totalSecs) {
@@ -6800,7 +6848,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     const isArenaOpen = arena && !arena.classList.contains("hidden");
 
     if (pill) {
-      if (focus.active && !isArenaOpen) {
+      if (hasFocusSession() && !isArenaOpen && route() !== "home") {
         pill.classList.remove("hidden");
       } else {
         pill.classList.add("hidden");
@@ -6813,31 +6861,21 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     const heroClock = document.getElementById("hero-live-pomo-clock");
     if (heroClock) heroClock.textContent = formatTimer(focus.seconds);
     const heroToggle = document.getElementById("hero-pomo-toggle");
-    if (heroToggle) heroToggle.textContent = focus.active ? "⏸️ Ndalo" : "▶️ Fillo";
+    if (heroToggle) heroToggle.textContent = focus.active ? "⏸️ Pauzë" : "▶️ Vazhdo";
 
     // Dynamic Swap of Hero Card in Home Screen if route is home
     if (route() === "home") {
       const heroAside = document.getElementById("home-hero-aside");
       if (heroAside) {
         const isCurrentlyPomo = heroAside.classList.contains("hero-active-pomodoro");
-        if (focus.active && !isCurrentlyPomo) {
+        if (hasFocusSession() && !isCurrentlyPomo) {
           heroAside.outerHTML = renderHeroRightCard();
-        } else if (!focus.active && isCurrentlyPomo) {
+        } else if (!hasFocusSession() && isCurrentlyPomo) {
           heroAside.outerHTML = renderHeroRightCard();
         }
       }
     }
 
-    const toggleBtn = document.getElementById("focus-toggle");
-    if (toggleBtn) {
-      if (focus.active) {
-        toggleBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="inline-svg"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> <span>Ndalo</span>`;
-        toggleBtn.className = "subtle-button";
-      } else {
-        toggleBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="inline-svg"><polygon points="5 3 19 12 5 21 5 3"/></svg> <span>Nis Fokusin</span>`;
-        toggleBtn.className = "primary-button";
-      }
-    }
     updateArenaDOM();
   }
 
@@ -6854,6 +6892,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     save();
     focus.seconds = focus.minutes * 60;
     updateTimerDOM();
+    stopAmbientSound();
     playSound("focus_done");
     triggerBloomBurst(`Mrekulli, Emma! Përfundove ${studied} minuta fokus të thellë. ✦`);
     updateHomeHubStats();
@@ -6876,11 +6915,11 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
      ========================================================================== */
   
   function renderHeroRightCard() {
-    if (focus.active) {
+    if (hasFocusSession()) {
       return `
         <aside id="home-hero-aside" class="hero-profile hero-active-pomodoro stagger-in">
           <div class="hero-pomo-badge">
-            <span class="pulse-focus-dot"></span> FOKUS I THELLË
+            <span class="pulse-focus-dot"></span> FOKUS
           </div>
           
           <div class="hero-pomo-clock-wrap">
@@ -6889,7 +6928,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
           </div>
 
           <div class="hero-pomo-actions">
-            <button id="hero-pomo-toggle" class="hero-pomo-btn" title="Ndalo / Fillo">${focus.active ? '⏸️ Ndalo' : '▶️ Fillo'}</button>
+            <button id="hero-pomo-toggle" class="hero-pomo-btn" title="Pauzë / Vazhdo">${focus.active ? '⏸️ Pauzë' : '▶️ Vazhdo'}</button>
             <button id="hero-pomo-expand" class="hero-pomo-btn primary" title="Hap Ekranin e Plotë">⛶ Ekran i Plotë</button>
             <button id="hero-pomo-stop" class="hero-pomo-btn" title="Mbyll fokusin" style="color: var(--rose);">✕</button>
           </div>
@@ -6941,6 +6980,17 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     host.dataset.schoolLessonContent = markup;
   }
 
+  // Only what needs attention; the block disappears when there is nothing.
+  function agendaHTML() {
+    const { overdue, exam, cards } = EmmaSpaceModel.agenda(state);
+    const rows = [];
+    if (overdue) rows.push(["overdue", "clock", overdue === 1 ? "1 detyrë me vonesë" : `${overdue} detyra me vonesë`, ""]);
+    if (exam) rows.push(["exam", "calendar", exam.title, EmmaSpaceModel.examCountdown(new Date(exam.dateTime)).text]);
+    if (cards) rows.push(["cards", "book", cards === 1 ? "1 kartelë për përsëritje" : `${cards} kartela për përsëritje`, ""]);
+    if (!rows.length) return "";
+    return `<div class="home-agenda stagger-in" aria-label="Kërkojnë vëmendje">${rows.map(([key, icon, title, note]) => `<button type="button" data-agenda="${key}">${uiLineIcon(icon, 17)}<b>${escapeHTML(title)}</b>${note ? `<small>${escapeHTML(note)}</small>` : ""}<span aria-hidden="true">›</span></button>`).join("")}</div>`;
+  }
+
   function homeScreen() {
     const schoolLessonMarkup = homeSchoolLessonMarkup();
     const todayKey = today();
@@ -6962,14 +7012,15 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
               <a href="#journal" class="quick-action-btn">
                 ${uiLineIcon('pen')} Ditari
               </a>
-              <a href="#study" class="quick-action-btn" data-go-study-tab="plan">
+              <button type="button" class="quick-action-btn" data-quick-add="task">
                 <span aria-hidden="true">+</span> Detyrë
-              </a>
+              </button>
             </div>
             <div id="home-school-lesson" aria-live="polite" aria-atomic="true" ${schoolLessonMarkup ? '' : 'hidden'}>${schoolLessonMarkup}</div>
           </div>
         </div>
 
+        ${agendaHTML()}
         <div class="today-priorities-card stagger-in">
           <div class="today-priorities-head">
             <div>
@@ -6987,11 +7038,11 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
               </div>
             `).join("") : `<p class="gentle-empty">Zgjidh deri në tri gjëra të rëndësishme. Nuk ka nevojë ta mbushësh ditën plot.</p>`}
           </div>
-          ${homeItems.all.length ? `<details class="advanced-options home-priority-picker"><summary>Zgjidh tri gjërat${homeItems.all.length>todayPriorities.length ? ` · Edhe ${homeItems.all.length-todayPriorities.length} për sot` : ''}</summary><div class="advanced-options-panel">${homeItems.all.map(item=>`<div class="removed-routine-row"><span>${escapeHTML(item.text)}${item.dueTime?` <small>${escapeHTML(item.dueTime)}</small>`:''}${item.completed?' ✓':''}</span><button type="button" class="subtle-button" data-select-home="${escapeHTML(item.key)}" aria-pressed="${todayPriorities.some(t=>t.key===item.key)}">${todayPriorities.some(t=>t.key===item.key)?'Zgjedhur':'Zgjidh'}</button></div>`).join('')}</div></details>` : ''}
+          ${homeItems.all.length > todayPriorities.length ? `<details class="advanced-options home-priority-picker"><summary>Zgjidh tri gjërat${homeItems.all.length>todayPriorities.length ? ` · Edhe ${homeItems.all.length-todayPriorities.length} për sot` : ''}</summary><div class="advanced-options-panel">${homeItems.all.map(item=>`<div class="removed-routine-row"><span>${escapeHTML(item.text)}${item.dueTime?` <small>${escapeHTML(item.dueTime)}</small>`:''}${item.completed?' ✓':''}</span><button type="button" class="subtle-button" data-select-home="${escapeHTML(item.key)}" aria-pressed="${todayPriorities.some(t=>t.key===item.key)}">${todayPriorities.some(t=>t.key===item.key)?'Zgjedhur':'Zgjidh'}</button></div>`).join('')}</div></details>` : ''}
           ${todayPriorities.length < 3 ? `
             <form id="priority-form" class="priority-form">
               <input id="priority-text" class="clean-input" maxlength="120" placeholder="Çfarë ka më shumë rëndësi sot?" required>
-              <button class="primary-button" type="submit">Shto prioritetin</button>
+              <button class="primary-button" type="submit" aria-label="Shto prioritetin" title="Shto prioritetin">+</button>
             </form>
           ` : ""}
         </div>
@@ -7007,6 +7058,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
   let selectedSubjectIcon = "🩺";
   let activeSubjectWorkspaceId = null;
   let activeSubjectNoteDate = studyDayKey();
+  let noteSaveTimer = null;
   let studyReviewSubjectId = null;
   let studyReviewQueue = [];
   let studyReviewAnswerShown = false;
@@ -7048,9 +7100,15 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
 
   function flashcardDueLabel(card) {
     if (!card.dueDate || card.dueDate <= studyDayKey()) return "Për sot";
-    const date = new Date(`${card.dueDate}T12:00:00`);
-    return `Më ${new Intl.DateTimeFormat("sq-AL", { day: "numeric", month: "short" }).format(date)}`;
+    return `Më ${subjectNoteDateLabel(card.dueDate)}`;
   }
+
+  const flashcardRow = card => `
+              <div class="flashcard-list-row">
+                <div role="button" tabindex="0" data-edit-flashcard="${card.id}" title="Ndrysho kartelën"><b>${escapeHTML(card.question)}</b><small>${flashcardDueLabel(card)} · ${Number(card.reviews || 0)} përsëritje</small></div>
+                <button type="button" class="subtle-button" data-delete-flashcard="${card.id}" aria-label="Fshi kartelën" style="min-height: 30px; padding: 0 8px; color: var(--rose);">×</button>
+              </div>
+  `;
 
   function subjectStudyWorkspace(subject) {
     if (!subject) return "";
@@ -7117,12 +7175,8 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
         </form>
         ${cards.length ? `
           <div class="flashcard-list-mini">
-            ${cards.slice(0, 5).map(card => `
-              <div class="flashcard-list-row">
-                <div><b>${escapeHTML(card.question)}</b><small>${flashcardDueLabel(card)} · ${Number(card.reviews || 0)} përsëritje</small></div>
-                <button type="button" class="subtle-button" data-delete-flashcard="${card.id}" aria-label="Fshi kartelën" style="min-height: 30px; padding: 0 8px; color: var(--rose);">×</button>
-              </div>
-            `).join("")}
+            ${cards.slice(0, 5).map(flashcardRow).join("")}
+            ${cards.length > 5 ? `<details class="advanced-options" data-all-flashcards><summary>Edhe ${cards.length - 5} kartela</summary><div class="advanced-options-panel flashcard-list-mini">${cards.slice(5).map(flashcardRow).join("")}</div></details>` : ""}
           </div>
         ` : `<div class="flashcard-empty" style="margin-top: 12px;">Ende nuk ka kartela. Shkruaj pyetjen dhe përgjigjen e parë për këtë lëndë.</div>`}
       `;
@@ -7401,108 +7455,12 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
   }
 
   function studyScreen() {
-    const pendingTasks = state.studyTasks.filter(t => !t.completed);
-    const doneTasks = state.studyTasks.filter(t => t.completed);
-    const totalMinutes = pendingTasks.reduce((acc, t) => acc + Number(t.minutes || 0), 0);
-    const upcomingExams = (state.exams || []).filter(e => !e.completed).sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+    const pendingTasks = EmmaSpaceModel.sortTasks(state.studyTasks.filter(t => !t.completed));
+    const doneTasks = EmmaSpaceModel.sortTasks(state.studyTasks.filter(t => t.completed)).reverse();
+    const { upcoming: upcomingExams, past: pastExams } = EmmaSpaceModel.splitExams(state.exams);
 
-    let filteredTasks = pendingTasks;
-    if (taskFilterMode === "today") {
-      filteredTasks = pendingTasks.filter(t => daysUntil(t.dueDate) <= 1);
-    } else if (taskFilterMode === "history") {
-      filteredTasks = doneTasks;
-    }
-
-    return `
-      <section class="screen study-screen">
-        <!-- Study tools, including the weekly school timetable. -->
-        <div class="study-sub-tabs with-schedule">
-          <button type="button" class="study-sub-tab-btn ${activeStudyTab === 'plan' ? 'active' : ''}" data-set-study-tab="plan">
-            <span class="tab-txt-desktop">📋 Plani & Detyrat</span><span class="tab-txt-mobile">📋 Detyrat</span> (${pendingTasks.length})
-          </button>
-          <button type="button" class="study-sub-tab-btn ${activeStudyTab === 'exams' ? 'active' : ''}" data-set-study-tab="exams">
-            <span class="tab-txt-desktop">🎯 Provimet & Afatet</span><span class="tab-txt-mobile">🎯 Provimet</span> (${upcomingExams.length})
-          </button>
-          <button type="button" class="study-sub-tab-btn ${activeStudyTab === 'subjects' ? 'active' : ''}" data-set-study-tab="subjects">
-            <span class="tab-txt-desktop">📚 Lëndët e Mia</span><span class="tab-txt-mobile">📚 Lëndët</span> (${state.subjects.length})
-          </button>
-          <button type="button" class="study-sub-tab-btn ${activeStudyTab === 'schedule' ? 'active' : ''}" data-set-study-tab="schedule">🗓️ Orari</button>
-        </div>
-
-        ${activeStudyTab === 'plan' ? `
-          <!-- ================= TAB 1: PLANI & DETYRAT ================= -->
-          <div id="tab-study-plan" class="study-tab-panel active-panel stagger-in" data-panel-name="plan">
-            <!-- Task Filter Tabs -->
-            <div class="filter-tabs" style="margin-bottom: 16px;">
-              <button class="chip-button task-filter ${taskFilterMode === 'all' ? 'active' : ''}" data-filter="all">Të gjitha (${pendingTasks.length})</button>
-              <button class="chip-button task-filter ${taskFilterMode === 'today' ? 'active' : ''}" data-filter="today">Sot & Urgjente</button>
-              <button class="chip-button task-filter ${taskFilterMode === 'history' ? 'active' : ''}" data-filter="history">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><polyline points="20 6 9 17 4 12"/></svg> Të Përfunduara (${doneTasks.length})
-              </button>
-            </div>
-
-            <!-- Task List with Vector Icons -->
-            <div class="task-list">
-              ${filteredTasks.length ? filteredTasks.map(t => {
-                const subject = state.subjects.find(s => s.id === t.subjectId);
-                const exam = (state.exams || []).find(e => e.id === t.examId);
-                return `
-                  <div class="task-item stagger-in ${t.completed ? 'completed' : ''}" data-task-id="${t.id}">
-                    <div class="task-item-left">
-                      <button class="task-check-btn" data-complete-task="${t.id}" title="${t.completed ? 'Rikthe detyrën' : 'Shëno si të kryer'}">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><polyline points="20 6 9 17 4 12"/></svg>
-                      </button>
-                      <div class="task-details">
-                        <b style="${t.completed ? 'text-decoration: line-through; opacity: 0.7;' : ''}">${escapeHTML(t.title)}</b>
-                        <div class="task-meta">
-                          <span class="meta-tag-item">
-                            ${subject ? `${subject.icon || '📚'} ${escapeHTML(subject.name)}` : 'Pa lëndë'}
-                          </span>
-                          ${exam ? `
-                            <span class="meta-tag-item" style="color: var(--rose); font-weight: 600;">
-                              🎯 ${escapeHTML(exam.title)}
-                            </span>
-                          ` : ''}
-                          <span class="meta-tag-item">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${t.minutes} min
-                          </span>
-                          ${t.dueTime ? `<span class="meta-tag-item">⏰ ${escapeHTML(t.dueTime)}</span>` : ''}
-                          ${dueBadgeHTML(t.dueDate)}
-                        </div>
-                      </div>
-                    </div>
-                    <div style="display: flex; gap: 6px;">
-                      ${!t.completed ? `
-                        <button class="subtle-button" data-focus-on-task="${t.id}" title="Fillo fokus me këtë detyrë" style="min-height: 32px; padding: 0 10px; font-size: 11px;">
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><circle cx="12" cy="14" r="8"/><path d="M12 2v4"/><path d="M12 14l3-3"/><path d="M10 2h4"/></svg> <span>Fokus</span>
-                        </button>
-                      ` : ''}
-                      <button class="subtle-button" data-delete-task="${t.id}" title="Fshi" style="min-height: 32px; padding: 0 8px; color: var(--rose);">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                      </button>
-                    </div>
-                  </div>
-                `;
-              }).join("") : `
-                <div class="empty-state-box">
-                  <span class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg></span>
-                  <b>${taskFilterMode === 'history' ? 'Nuk ka detyra të përfunduara ende.' : 'Nuk ka asnjë detyrë në pritje!'}</b>
-            <p>${taskFilterMode === 'history' ? 'Përfundo detyrat e tua dhe ato do të ruhen këtu me sukses.' : 'Plani i studimit është i qetë. Kur të kesh një provim apo detyrë të re, shtoje këtu.'}</p>
-                  ${taskFilterMode !== 'history' ? `
-                    <button class="primary-button" id="btn-empty-add-task"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Shto Detyrën e Parë</button>
-                  ` : ''}
-                </div>
-              `}
-            </div>
-          </div>
-        ` : ''}
-
-        ${activeStudyTab === 'exams' ? `
-          <!-- ================= TAB 2: PROVIMET ME NUMËRIM MBRAPSHT ================= -->
-          <div id="tab-study-exams" class="study-tab-panel active-panel stagger-in" data-panel-name="exams">
-            <!-- Exams Grid -->
-            <div class="exams-grid">
-              ${(state.exams && state.exams.length) ? state.exams.map(e => {
+    const openSubject = state.subjects.find(s => s.id === activeSubjectWorkspaceId);
+    const examCard = e => {
                 const subject = state.subjects.find(s => s.id === e.subjectId);
                 const countdown = getExamCountdown(e.dateTime);
                 const linkedTasks = state.studyTasks.filter(t => t.examId === e.id);
@@ -7562,6 +7520,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
                             ${uiLineIcon("clock", 13)} Fokus
                           </button>
                         ` : ''}
+                        <button type="button" class="subtle-button" data-edit-exam="${e.id}" title="Ndrysho provimin" aria-label="Ndrysho provimin">${uiLineIcon("pen", 13)}</button>
                         <button type="button" class="subtle-button" data-delete-exam="${e.id}" title="Fshi provimin" style="font-size: 11.5px; padding: 0 6px; min-height: 28px; color: var(--rose);">
                           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                         </button>
@@ -7569,15 +7528,108 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
                     </div>
                   </div>
                 `;
+    };
+
+    let filteredTasks = pendingTasks;
+    if (taskFilterMode === "today") {
+      filteredTasks = pendingTasks.filter(t => daysUntil(t.dueDate) <= 1);
+    } else if (taskFilterMode === "history") {
+      filteredTasks = doneTasks;
+    }
+
+    return `
+      <section class="screen study-screen">
+        <!-- Study tools, including the weekly school timetable. -->
+        <div class="study-sub-tabs with-schedule">
+          <button type="button" class="study-sub-tab-btn ${activeStudyTab === 'plan' ? 'active' : ''}" data-set-study-tab="plan">Detyrat <small>${pendingTasks.length}</small></button>
+          <button type="button" class="study-sub-tab-btn ${activeStudyTab === 'exams' ? 'active' : ''}" data-set-study-tab="exams">Provimet <small>${upcomingExams.length}</small></button>
+          <button type="button" class="study-sub-tab-btn ${activeStudyTab === 'subjects' ? 'active' : ''}" data-set-study-tab="subjects">Lëndët <small>${state.subjects.length}</small></button>
+          <button type="button" class="study-sub-tab-btn ${activeStudyTab === 'schedule' ? 'active' : ''}" data-set-study-tab="schedule">Orari</button>
+        </div>
+
+        ${activeStudyTab === 'plan' ? `
+          <!-- ================= TAB 1: PLANI & DETYRAT ================= -->
+          <div id="tab-study-plan" class="study-tab-panel active-panel stagger-in" data-panel-name="plan">
+            <!-- Task Filter Tabs -->
+            <div class="filter-tabs" style="margin-bottom: 16px;">
+              <button class="chip-button task-filter ${taskFilterMode === 'all' ? 'active' : ''}" data-filter="all">Të gjitha (${pendingTasks.length})</button>
+              <button class="chip-button task-filter ${taskFilterMode === 'today' ? 'active' : ''}" data-filter="today">Sot & Urgjente</button>
+              <button class="chip-button task-filter ${taskFilterMode === 'history' ? 'active' : ''}" data-filter="history">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><polyline points="20 6 9 17 4 12"/></svg> Të kryera (${doneTasks.length})
+              </button>
+            </div>
+
+            <!-- Task List with Vector Icons -->
+            <div class="task-list">
+              ${filteredTasks.length ? filteredTasks.map(t => {
+                const subject = state.subjects.find(s => s.id === t.subjectId);
+                const exam = (state.exams || []).find(e => e.id === t.examId);
+                return `
+                  <div class="task-item stagger-in ${t.completed ? 'completed' : ''}" data-task-id="${t.id}">
+                    <div class="task-item-left">
+                      <button class="task-check-btn" data-complete-task="${t.id}" title="${t.completed ? 'Rikthe detyrën' : 'Shëno si të kryer'}" aria-label="${t.completed ? 'Rikthe detyrën' : 'Shëno si të kryer'}">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><polyline points="20 6 9 17 4 12"/></svg>
+                      </button>
+                      <div class="task-details" role="button" tabindex="0" data-edit-task="${t.id}" title="Ndrysho detyrën">
+                        <b>${escapeHTML(t.title)}</b>
+                        <div class="task-meta">
+                          <span class="meta-tag-item">
+                            ${subject ? `${subject.icon || '📚'} ${escapeHTML(subject.name)}` : 'Pa lëndë'}
+                          </span>
+                          ${exam ? `
+                            <span class="meta-tag-item" style="color: var(--rose); font-weight: 600;">
+                              🎯 ${escapeHTML(exam.title)}
+                            </span>
+                          ` : ''}
+                          <span class="meta-tag-item">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${t.minutes} min
+                          </span>
+                          ${t.dueTime ? `<span class="meta-tag-item">⏰ ${escapeHTML(t.dueTime)}</span>` : ''}
+                          ${t.completed ? '' : dueBadgeHTML(t.dueDate)}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="task-actions">
+                      ${!t.completed ? `
+                        <button class="subtle-button" data-focus-on-task="${t.id}" title="Fillo fokus me këtë detyrë" aria-label="Fillo fokus me këtë detyrë">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><circle cx="12" cy="14" r="8"/><path d="M12 2v4"/><path d="M12 14l3-3"/><path d="M10 2h4"/></svg> <span>Fokus</span>
+                        </button>
+                      ` : ''}
+                      <button class="subtle-button" data-delete-task="${t.id}" title="Fshi" aria-label="Fshi detyrën">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                `;
               }).join("") : `
-                <div class="empty-state-box" style="grid-column: 1 / -1;">
-                  <span class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
-                  <b>Nuk keni asnjë provim të regjistruar!</b>
-                  <p>Shto datat dhe oraret e provimeve ose testeve të tua për të parë numërimin mbrapsht në kohë reale dhe për të lidhur planin e përgatitjes.</p>
-                  <button class="primary-button" id="btn-empty-add-exam"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Shto Provimin e Parë</button>
+                <div class="empty-state-box">
+                  <span class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg></span>
+                  <b>${taskFilterMode === 'history' ? 'Nuk ka detyra të përfunduara ende.' : taskFilterMode === 'today' ? 'Asgjë urgjente për sot ♡' : 'Nuk ka asnjë detyrë në pritje!'}</b>
+            <p>${taskFilterMode === 'history' ? 'Përfundo detyrat e tua dhe ato do të ruhen këtu me sukses.' : 'Plani i studimit është i qetë. Kur të kesh një provim apo detyrë të re, shtoje këtu.'}</p>
+                  ${taskFilterMode !== 'history' ? `
+                    <button class="primary-button" id="btn-empty-add-task"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Shto detyrë</button>
+                  ` : ''}
                 </div>
               `}
             </div>
+          </div>
+        ` : ''}
+
+        ${activeStudyTab === 'exams' ? `
+          <!-- ================= TAB 2: PROVIMET ME NUMËRIM MBRAPSHT ================= -->
+          <div id="tab-study-exams" class="study-tab-panel active-panel stagger-in" data-panel-name="exams">
+            <!-- Exams Grid -->
+            <div class="exams-grid">
+              ${upcomingExams.length ? upcomingExams.map(examCard).join("") : `
+                <div class="empty-state-box" style="grid-column: 1 / -1;">
+                  <span class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+                  <b>Asnjë provim i ardhshëm.</b>
+                  <p>Shto datën dhe orën, dhe do të shohësh sa ditë kanë mbetur.</p>
+                  <button class="primary-button" id="btn-empty-add-exam"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Shto provim</button>
+                </div>
+              `}
+            </div>
+            ${pastExams.length ? `<details class="advanced-options" data-past-exams><summary>Të kaluara (${pastExams.length})</summary><div class="advanced-options-panel exams-grid">${pastExams.map(examCard).join("")}</div></details>` : ""}
           </div>
         ` : ''}
 
@@ -7585,10 +7637,10 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
           <!-- ================= TAB 3: LËNDËT E MIA (SUBJECTS) ================= -->
           <div id="tab-study-subjects" class="study-tab-panel active-panel stagger-in" data-panel-name="subjects">
             <!-- Subjects Cards Grid -->
-            <div class="subjects-grid">
+            <div class="subjects-grid" ${openSubject ? 'hidden' : ''}>
               ${state.subjects.map(s => {
                 const activeTasks = state.studyTasks.filter(t => t.subjectId === s.id && !t.completed).length;
-                const linkedExams = (state.exams || []).filter(e => e.subjectId === s.id && !e.completed).length;
+                const linkedExams = upcomingExams.filter(e => e.subjectId === s.id).length;
                 const focusMins = state.focusRecords.filter(r => r.subjectId === s.id).reduce((a, b) => a + (b.minutes || 0), 0);
 
                 return `
@@ -7597,17 +7649,14 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
                       <div class="subject-icon-circle">${s.icon || '📚'}</div>
                       <div class="subject-card-copy">
                         <b>${escapeHTML(s.name)}</b>
-                        <small>${activeTasks} detyra aktive • ${linkedExams} provime</small>
+                        <small>${activeTasks} detyra · ${linkedExams} provime · ${focusMins} min fokus</small>
                       </div>
+                      <button type="button" class="subtle-button subject-card-delete" data-edit-subject="${s.id}" title="Ndrysho lëndën" aria-label="Ndrysho ${escapeHTML(s.name)}">${uiLineIcon("pen", 13)}</button>
                       <button type="button" class="subtle-button subject-card-delete" data-delete-subject="${s.id}" title="Fshi lëndën" aria-label="Fshi ${escapeHTML(s.name)}">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-svg"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>
                       </button>
                     </div>
 
-                    <div class="subject-stats-pills">
-                      <span class="subject-stat-pill">⏱️ ${focusMins} min fokus</span>
-                      <span class="subject-stat-pill">🎯 ${linkedExams} provime</span>
-                    </div>
 
                     <div class="subject-card-actions">
                       <button type="button" class="subtle-button subject-tools-button" data-open-subject-tools="${s.id}">
@@ -7622,7 +7671,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
                 `;
               }).join("")}
             </div>
-            ${activeSubjectWorkspaceId ? subjectStudyWorkspace(state.subjects.find(s => s.id === activeSubjectWorkspaceId)) : ''}
+            ${openSubject ? subjectStudyWorkspace(openSubject) : ''}
             ${pdfStudy?.orphans()||''}
           </div>
         ` : ''}
@@ -7756,7 +7805,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       };
     });
     const allTasks = state.studyTasks || [];
-    const allExams = state.exams || [];
+    const allExams = [...(state.exams || [])].sort((a, b) => (a.dateTime || "").localeCompare(b.dateTime || ""));
     const plannedCount = allTasks.filter(task => task.dueDate >= days[0].key && task.dueDate <= days[6].key && !task.completed).length;
 
     return `
@@ -7765,30 +7814,24 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
           <div>
             <p class="eyebrow">JAVA IME</p>
             <h1>Plani</h1>
-            <p style="color:var(--text-lead);margin:5px 0 20px;font-size:14px;">Një pamje e qartë e detyrave dhe provimeve për shtatë ditët e ardhshme.</p>
+            <p class="plan-summary">${plannedCount} detyra · ${days[0].fullLabel} – ${days[6].fullLabel}</p>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="subtle-button" data-go-study-tab="plan">＋ Detyrë</button>
-            <button class="primary-button" data-go-study-tab="exams">＋ Provim</button>
-          </div>
-        </div>
-        <div class="hub-card stagger-in" style="margin-bottom:18px;">
-          <div class="settings-row">
-            <div><b>${plannedCount} detyra në plan</b><small>Shpërndaji me qetësi; nuk ka nevojë ta mbushësh çdo ditë.</small></div>
-            <span class="badge-tag">${days[0].fullLabel} – ${days[6].fullLabel}</span>
+          <div class="plan-actions">
+            <button class="subtle-button" data-quick-add="task">+ Detyrë</button>
+            <button class="subtle-button" data-quick-add="exam">+ Provim</button>
           </div>
         </div>
         <div class="plan-week-grid stagger-in">
           ${days.map((day, index) => {
-            const tasks = allTasks.filter(task => task.dueDate === day.key);
+            const tasks = EmmaSpaceModel.sortTasks(allTasks.filter(task => task.dueDate === day.key));
             const exams = allExams.filter(exam => (exam.dateTime || "").slice(0, 10) === day.key);
             return `
               <article class="plan-day-card ${index === 0 ? 'today-card' : ''}">
                 <span class="badge-tag">${escapeHTML(day.label)}</span>
                 <h3>${escapeHTML(day.fullLabel)}</h3>
-                ${exams.map(exam => `<span class="plan-item exam">🎯 ${escapeHTML(exam.title)}<small>${formatExamTime(exam.dateTime)}${exam.location ? ` • ${escapeHTML(exam.location)}` : ""}</small></span>`).join("")}
-                ${tasks.map(task => `<span class="plan-item ${task.completed ? 'done' : ''}">📖 ${escapeHTML(task.title)}<small>${task.minutes || 25} min</small></span>`).join("")}
-                ${!tasks.length && !exams.length ? `<p class="gentle-empty">Një ditë e lirë në plan ♡</p>` : ""}
+                ${exams.map(exam => `<button type="button" class="plan-item exam" data-edit-exam="${exam.id}">${escapeHTML(exam.title)}<small>Provim · ${formatExamTime(exam.dateTime)}${exam.location ? ` · ${escapeHTML(exam.location)}` : ""}</small></button>`).join("")}
+                ${tasks.map(task => `<button type="button" class="plan-item ${task.completed ? 'done' : ''}" data-edit-task="${task.id}">${escapeHTML(task.title)}<small>${task.dueTime ? `${escapeHTML(task.dueTime)} · ` : ""}${task.minutes || 25} min</small></button>`).join("")}
+                ${!tasks.length && !exams.length ? `<p class="gentle-empty">E lirë ♡</p>` : ""}
               </article>
             `;
           }).join("")}
@@ -7822,11 +7865,26 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
           ${editingPage ? `<p class="journal-edit-note">Po redakton “${escapeHTML(editingPage.title)}”</p>` : ""}
 
           <!-- Page Title Input -->
-          <input id="journal-title" class="clean-input journal-title-input" value="${escapeHTML(composerTitle)}" placeholder="Titulli i këtij kujtimi (P.sh. Një ditë me diell e qetësi...)">
-          <small id="journal-draft-status" role="status">${state.journalDraft ? 'Drafti u ruajt' : 'Drafti ruhet automatikisht në këtë pajisje'}</small>
+          <input id="journal-title" class="clean-input journal-title-input" value="${escapeHTML(composerTitle)}" placeholder="Titulli i kujtimit">
+          <small id="journal-draft-status" role="status">${state.journalDraft ? 'Drafti u ruajt' : ''}</small>
+
+          <!-- Main Writing Area -->
+          <div id="journal-body" class="journal-editor-textarea journal-rich-editor" contenteditable="true" role="textbox" aria-label="Shkrimi i ditarit" aria-multiline="true" data-placeholder="Sot dua të ruaj këtë kujtim…" spellcheck="true"></div>
+
+          <div class="journal-photo-picker">
+            <div class="photo-picker-row">
+              <label class="subtle-button" data-journal-upload style="cursor:pointer;">
+                📷 Shto fotografi
+                <input id="journal-photo-input" type="file" accept="image/*" multiple style="display:none;">
+              </label>
+              <span id="journal-photo-note" class="gentle-empty">${pendingJournalPhotos.length}/4 fotografi</span>
+            </div>
+            <p class="journal-photo-hint">Prek vendin në shkrim, pastaj shto fotografinë.</p>
+            <div id="journal-photo-previews" class="journal-photo-previews">${journalPhotoPreviewHTML(pendingJournalPhotos, true)}</div>
+          </div>
 
           <details class="advanced-options journal-more-options">
-            <summary>Më shumë</summary>
+            <summary>Humori, ide dhe formatim</summary>
             <div class="advanced-options-panel">
           <!-- Mood Selector -->
           <div class="mood-section">
@@ -7864,21 +7922,6 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
             </div>
           </details>
 
-          <!-- Main Writing Area -->
-          <div id="journal-body" class="journal-editor-textarea journal-rich-editor" contenteditable="true" role="textbox" aria-label="Shkrimi i ditarit" aria-multiline="true" data-placeholder="Sot dua të ruaj këtë kujtim…" spellcheck="true"></div>
-
-          <div class="journal-photo-picker">
-            <div class="photo-picker-row">
-              <label class="subtle-button" data-journal-upload style="cursor:pointer;">
-                📷 Shto fotografi
-                <input id="journal-photo-input" type="file" accept="image/*" multiple style="display:none;">
-              </label>
-              <span id="journal-photo-note" class="gentle-empty">${pendingJournalPhotos.length}/4 fotografi</span>
-            </div>
-            <p class="journal-photo-hint">Prek vendin në shkrim, pastaj shto fotografinë.</p>
-            <div id="journal-photo-previews" class="journal-photo-previews">${journalPhotoPreviewHTML(pendingJournalPhotos, true)}</div>
-          </div>
-
           <!-- Composer Actions -->
           <div class="journal-compose-footer">
             <span style="font-size: 11.5px; color: var(--text-muted);">Shtyp <kbd>Ctrl</kbd> + <kbd>Enter</kbd> për ta ruajtur shpejt</span>
@@ -7892,9 +7935,9 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
         <!-- Saved Memories Section -->
         <div class="saved-memories-header">
           <h2 style="font-size: 21px;">Kujtimet e Ruajtura (${pages.length})</h2>
-          <div class="journal-search-wrap">
-            <input id="journal-search" class="clean-input journal-search-input" placeholder="🔍 Kërko në ditar...">
-          </div>
+          ${pages.length ? `<div class="journal-search-wrap">
+            <input id="journal-search" type="search" class="clean-input journal-search-input" placeholder="Kërko në ditar…" aria-label="Kërko në ditar">
+          </div>` : ""}
         </div>
 
         <div class="journal-print-cover" aria-hidden="true">
@@ -7908,6 +7951,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
         </div>
 
         <!-- Saved Pages Grid -->
+        <p id="journal-search-empty" class="gentle-empty" role="status" hidden>Nuk u gjet asnjë kujtim.</p>
         <div class="journal-page-list">
           ${pages.length ? pages.map(p => `
             <article class="journal-page-card stagger-in ${editingJournalId === p.id ? 'editing' : ''}" data-page-id="${p.id}">
@@ -8071,7 +8115,6 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <span class="routine-check">${state.completed.includes(index) ? "✓" : "○"}</span>
-          <button type="button" class="routine-remove-btn" data-remove-default-routine="${index}" aria-label="Hiq ${escapeHTML(routine.label)}" title="Hiq zakonin">×</button>
         </div>
       </div>
     `;
@@ -8106,7 +8149,6 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <span class="routine-check">${(state.customRoutineDone || []).includes(routine.id) ? "✓" : "○"}</span>
-          <button type="button" class="routine-remove-btn" data-delete-custom-routine="${routine.id}" aria-label="Hiq ${escapeHTML(routine.label)}" title="Hiq zakonin">×</button>
         </div>
       </div>
     `;
@@ -8125,17 +8167,8 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
         ${groups.map(groupHTML).join("")}
 
 
-        <details class="advanced-options"><summary>Menaxho zakonet</summary><div class="advanced-options-panel">${[...defaultRoutines.flatMap((r,i)=>state.removedDefaultRoutines.includes(i)?[]:[{key:'d:'+i,label:r.label}]),...state.customRoutines.map(r=>({key:'c:'+r.id,label:r.label}))].map(r=>`<div class="removed-routine-row"><span>${escapeHTML(routineConfig(r.key,r.label).label)}</span><button type="button" class="subtle-button" data-edit-routine="${escapeHTML(r.key)}">Ndrysho</button></div>`).join('')}</div></details>
-        ${Object.keys(state.routineHistory).length?`<details class="advanced-options"><summary>Ditët e kaluara</summary><div class="advanced-options-panel">${Object.entries(state.routineHistory).sort(([a],[b])=>b.localeCompare(a)).slice(0,14).map(([date,record])=>`<p>${escapeHTML(date)} · ${(record.completed?.length||0)+(record.customDone?.length||0)} zakone të kryera</p>`).join('')}</div></details>`:''}
-
-        ${state.removedDefaultRoutines.length ? `
-          <details class="advanced-options">
-            <summary>Zakonet e hequra (${state.removedDefaultRoutines.length})</summary>
-            <div class="advanced-options-panel">
-              ${state.removedDefaultRoutines.map(index => `<div class="removed-routine-row"><span>${escapeHTML(defaultRoutines[index].label)}</span><button type="button" class="subtle-button" data-restore-default-routine="${index}">Rikthe</button></div>`).join("")}
-            </div>
-          </details>
-        ` : ""}
+        <details class="advanced-options"><summary>Menaxho zakonet</summary><div class="advanced-options-panel">${[...defaultRoutines.flatMap((r,i)=>state.removedDefaultRoutines.includes(i)?[]:[{key:'d:'+i,label:r.label}]),...state.customRoutines.map(r=>({key:'c:'+r.id,label:r.label}))].map(r=>`<div class="removed-routine-row"><span>${escapeHTML(routineConfig(r.key,r.label).label)}</span><button type="button" class="subtle-button" data-edit-routine="${escapeHTML(r.key)}">Ndrysho</button><button type="button" class="routine-remove-btn" ${r.key.startsWith('d:')?`data-remove-default-routine="${r.key.slice(2)}"`:`data-delete-custom-routine="${escapeHTML(r.key.slice(2))}"`} aria-label="Hiq ${escapeHTML(r.label)}" title="Hiq zakonin">×</button></div>`).join('')}${state.removedDefaultRoutines.length?`<p class="section-micro-label">Të hequra</p>${state.removedDefaultRoutines.map(index=>`<div class="removed-routine-row"><span>${escapeHTML(defaultRoutines[index].label)}</span><button type="button" class="subtle-button" data-restore-default-routine="${index}">Rikthe</button></div>`).join('')}`:''}</div></details>
+        ${Object.keys(state.routineHistory).length?`<details class="advanced-options"><summary>Ditët e kaluara</summary><div class="advanced-options-panel">${Object.entries(state.routineHistory).sort(([a],[b])=>b.localeCompare(a)).slice(0,14).map(([date,record])=>`<p>${escapeHTML(subjectNoteDateLabel(date))} · ${(record.completed?.length||0)+(record.customDone?.length||0)} zakone të kryera</p>`).join('')}</div></details>`:''}
 
         <details class="advanced-options">
           <summary>Shto një zakon</summary>
@@ -8270,8 +8303,8 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
         <div class="hub-card stagger-in">
           <div style="display: flex; align-items: center; justify-content: space-between;">
             <div>
-              <b>Tingujt e Qetësisë (Chimes)</b>
-              <small>Kambana të buta dhe tinguj kur kryen një detyrë apo përfundon kohëmatësin.</small>
+              <b>Tingujt</b>
+              <small>Kur kryen një detyrë ose mbaron fokusi.</small>
             </div>
             <button id="btn-toggle-sound" class="${state.soundEnabled ? 'primary-button' : 'subtle-button'}">
               ${state.soundEnabled ? '🔔 Aktiv' : '🔕 Heshtur'}
@@ -8421,10 +8454,18 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
             ${contentHTML}
           </div>
 
+          <div id="floating-focus-pill" class="floating-focus-pill hidden" role="group" aria-label="Fokusi në vazhdim">
+            <button type="button" id="mini-expand-focus" class="mini-pill-left" aria-label="Hap fokusin në ekran të plotë"><span class="pulse-focus-dot"></span><span id="mini-timer-clock" class="mini-timer-clock">${formatTimer(focus.seconds)}</span></button>
+            <div class="mini-pill-actions">
+              <button type="button" id="mini-toggle-focus" class="mini-pill-btn" aria-label="Pauzë / Vazhdo">⏸</button>
+              <button type="button" id="mini-close-focus" class="mini-pill-btn" aria-label="Përfundo fokusin">✕</button>
+            </div>
+          </div>
+
           <!-- Bottom Floating Glass Navigation -->
           <nav class="glass-nav" aria-label="Navigimi kryesor">
             ${navItems.map(([key, icon, label]) => `
-              <a href="#${key}" class="nav-item ${key === currentRoute ? 'active' : ''}">
+              <a href="#${key}" class="nav-item ${key === ({ plan: 'home', routine: 'life' }[currentRoute] || currentRoute) ? 'active' : ''}">
                 <span class="nav-icon">${icon}</span>
                 <span>${label}</span>
                 ${key === 'study' && pendingCount > 0 ? '<span class="nav-badge"></span>' : ''}
@@ -8454,7 +8495,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       if (typeof window.EmmaAndroidBridge?.updateWidget !== 'function') return;
       if (!hasWorkspaceAccess() || sessionExited || appLocked || DEV_DEMO_ACTIVE) return;
       const pendingTasks = (state.studyTasks || []).filter(t => !t.completed).length;
-      const focusMin = Math.round(((state.focusSessions || []).filter(s => (s.date || '').startsWith(today())).reduce((sum, s) => sum + (Number(s.minutes) || 0), 0)));
+      const focusMin = Math.round(((state.focusRecords || []).filter(s => (s.date || '').startsWith(today())).reduce((sum, s) => sum + (Number(s.minutes) || 0), 0)));
       const now = new Date();
       const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
       const todayLessons = window.EmmaLifeTools ? EmmaLifeTools.lessonsOn(state.schoolSchedule || {}, now) : [];
@@ -8502,6 +8543,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     const screenFn = screenMap[current] || homeScreen;
     document.getElementById("app").innerHTML = shell(screenFn(), current);
     improvements?.afterRender();
+    updateTimerDOM();
     if (screenFn === journalScreen) {
       journalEditor = EmmaJournalEditor.mount(document.getElementById("journal-body"), {
         content: ensureJournalDraft().content,
@@ -8597,16 +8639,22 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
   function completeTaskInPlace(taskId, itemEl) {
     const task = state.studyTasks.find(t => t.id === taskId);
     if (!task) return;
-    task.completed = true;
+    task.completed = !task.completed;
     save();
 
-    playSound("complete");
-    bloomToast("Shkëlqyeshëm, Emma! Një detyrë më pak në mendjen tënde. ✦", "🌟");
+    if (task.completed) {
+      playSound("complete");
+      bloomToast("Shkëlqyeshëm, Emma! Një detyrë më pak në mendjen tënde. ✦", "🌟");
+    } else {
+      bloomToast("Detyra u rikthye në plan.");
+    }
 
     if (itemEl) {
       itemEl.classList.add("removing");
       setTimeout(() => {
-        itemEl.remove();
+        // Refresh the counters and the empty state, unless a dialog is in use.
+        if (route() === "study" && document.getElementById("confirm-overlay")?.classList.contains("hidden")) render();
+        else itemEl.remove();
       }, 200);
     }
   }
@@ -8697,6 +8745,58 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       return;
     }
 
+    const editTaskEl = event.target.closest("[data-edit-task]");
+    if (editTaskEl) {
+      const task = state.studyTasks.find(item => item.id === editTaskEl.dataset.editTask);
+      if (task) showQuickTaskModal(task);
+      return;
+    }
+    const editExamEl = event.target.closest("[data-edit-exam]");
+    if (editExamEl) {
+      const exam = (state.exams || []).find(item => item.id === editExamEl.dataset.editExam);
+      if (exam) showQuickExamModal(exam);
+      return;
+    }
+    const editSubjectEl = event.target.closest("[data-edit-subject]");
+    if (editSubjectEl) {
+      const subject = state.subjects.find(item => item.id === editSubjectEl.dataset.editSubject);
+      if (subject) showQuickSubjectModal(subject);
+      return;
+    }
+    const editFlashcardEl = event.target.closest("[data-edit-flashcard]");
+    if (editFlashcardEl) {
+      const card = (state.flashcards || []).find(item => item.id === editFlashcardEl.dataset.editFlashcard);
+      if (card) showFlashcardModal(card);
+      return;
+    }
+
+    const quickAdd = event.target.closest("[data-quick-add]");
+    if (quickAdd) {
+      if (quickAdd.dataset.quickAdd === "exam") showQuickExamModal();
+      else showQuickTaskModal();
+      return;
+    }
+
+    const agendaBtn = event.target.closest("[data-agenda]");
+    if (agendaBtn) {
+      const target = agendaBtn.dataset.agenda;
+      if (target === "overdue") { activeStudyTab = "plan"; taskFilterMode = "today"; }
+      if (target === "exam") activeStudyTab = "exams";
+      if (target === "cards") {
+        const due = EmmaSpaceModel.dueCards(state, today());
+        const subjectId = due[0]?.subjectId;
+        if (!subjectId) return;
+        activeStudyTab = "subjects";
+        activeSubjectWorkspaceId = subjectId;
+        studyReviewSubjectId = subjectId;
+        studyReviewQueue = due.filter(card => card.subjectId === subjectId).map(card => card.id);
+        studyReviewAnswerShown = false;
+      }
+      navigate("study");
+      if (target === "cards") setTimeout(() => document.querySelector(".flashcard-review")?.scrollIntoView({ block: "center" }), 120);
+      return;
+    }
+
     const goStudyTab = event.target.closest("[data-go-study-tab]");
     if (goStudyTab) {
       activeStudyTab = goStudyTab.dataset.goStudyTab || "plan";
@@ -8726,16 +8826,22 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     if (editPageBtn) {
       const page = state.journalPages.find(item => item.id === editPageBtn.dataset.editPage);
       if (!page) return;
-      editingJournalId = page.id;
-      currentMood = page.mood || "😌 E qetë";
-      pendingJournalPhotos = JSON.parse(JSON.stringify(page.photos || []));
-      journalDraft = { title: page.title || "", content: EmmaJournalEditor.normalize(page.content, page.body, pendingJournalPhotos) };
-      stashJournalDraft();
-      render();
-      setTimeout(() => {
-        document.querySelector(".journal-compose-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
-        document.getElementById("journal-title")?.focus();
-      }, 50);
+      const openPage = () => {
+        editingJournalId = page.id;
+        currentMood = page.mood || "😌 E qetë";
+        pendingJournalPhotos = JSON.parse(JSON.stringify(page.photos || []));
+        journalDraft = { title: page.title || "", content: EmmaJournalEditor.normalize(page.content, page.body, pendingJournalPhotos) };
+        stashJournalDraft();
+        render();
+        setTimeout(() => {
+          document.querySelector(".journal-compose-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          document.getElementById("journal-title")?.focus();
+        }, 50);
+      };
+      // Editing replaces the composer, so never drop unsaved writing silently.
+      const unsaved = journalDraft && editingJournalId !== page.id && (journalDraft.title.trim() || pendingJournalPhotos.length || EmmaJournalEditor.text(journalDraft.content).trim());
+      if (unsaved) showConfirm("Ke një shkrim të paruajtur", "Nëse hap këtë faqe, drafti që po shkruan do të zëvendësohet.", openPage, "Hape faqen", "Kthehu te drafti");
+      else openPage();
       return;
     }
 
@@ -8852,7 +8958,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       }
 
       studyReviewQueue.shift();
-      if (rating === "again" && studyReviewQueue.length) studyReviewQueue.push(cardId);
+      if (rating === "again") studyReviewQueue.push(cardId);
       studyReviewAnswerShown = false;
       save();
       render();
@@ -8919,27 +9025,8 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
 
     
     // Hero Pomodoro Card Actions in Home Screen
-    if (event.target.closest("#hero-pomo-toggle")) {
-      const toggle = document.getElementById("focus-toggle");
-      if (toggle) {
-        toggle.click();
-      } else {
-        if (focus.active) {
-          clearInterval(focus.timer);
-          focus.active = false;
-          persistFocusSession();
-          updateTimerDOM();
-        } else {
-          focus.active = true;
-          persistFocusSession();
-          focus.timer = setInterval(() => {
-            focus.seconds -= 1;
-            updateTimerDOM();
-            if (focus.seconds <= 0) finishFocusSession();
-          }, 1000);
-          updateTimerDOM();
-        }
-      }
+    if (event.target.closest("#hero-pomo-toggle, #mini-toggle-focus")) {
+      toggleFocus();
       return;
     }
 
@@ -8949,15 +9036,8 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       return;
     }
 
-    if (event.target.closest("#hero-pomo-stop")) {
-      showConfirm("Ndalo Sesionin", "A dëshiron ta ndalosh dhe mbyllësh kohëmatësin?", () => {
-        clearInterval(focus.timer);
-        focus.active = false;
-        focus.seconds = focus.minutes * 60;
-        clearFocusSession();
-        updateTimerDOM();
-        bloomToast("Sesioni i fokusit u mbyll.");
-      }, "Po, ndaloje");
+    if (event.target.closest("#hero-pomo-stop, #mini-close-focus")) {
+      confirmEndFocus();
       return;
     }
 
@@ -8965,24 +9045,6 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     if (event.target.closest("#mini-expand-focus, [data-expand-focus-fullscreen]")) {
       openFocusFullscreen();
       updateArenaDOM();
-      return;
-    }
-
-    if (event.target.closest("#mini-toggle-focus")) {
-      const toggle = document.getElementById("focus-toggle");
-      if (toggle) toggle.click();
-      return;
-    }
-
-    if (event.target.closest("#mini-close-focus")) {
-      showConfirm("Ndalo Sesionin", "A dëshiron ta ndalosh dhe mbyllësh kohëmatësin?", () => {
-        clearInterval(focus.timer);
-        focus.active = false;
-        focus.seconds = focus.minutes * 60;
-        clearFocusSession();
-        updateTimerDOM();
-        bloomToast("Sesioni i fokusit u mbyll.");
-      }, "Po, ndaloje");
       return;
     }
 
@@ -9073,19 +9135,13 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     }
 
     if (event.target.closest("#arena-toggle-btn")) {
-      const toggle = document.getElementById("focus-toggle");
-      if (toggle) toggle.click();
-      updateArenaDOM();
+      toggleFocus();
       return;
     }
 
     if (event.target.closest("#arena-sub-5m")) {
       if (focus.seconds > 300) {
-        focus.seconds -= 300;
-        focus.minutes = Math.max(1, Math.ceil(focus.seconds / 60));
-        persistFocusSession();
-        updateTimerDOM();
-        updateArenaDOM();
+        adjustFocus(-5);
         playSound("click");
         bloomToast("U zbritën -5 minuta fokus ⏱️");
       } else {
@@ -9095,11 +9151,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     }
 
     if (event.target.closest("#arena-add-5m")) {
-      focus.seconds += 300;
-      focus.minutes = Math.ceil(focus.seconds / 60);
-      persistFocusSession();
-      updateTimerDOM();
-      updateArenaDOM();
+      adjustFocus(5);
       playSound("click");
       bloomToast("U shtuan +5 minuta fokus ⏱️");
       return;
@@ -9114,54 +9166,6 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       } else {
         bloomToast("Fokusi u çkyç 🔓");
       }
-      return;
-    }
-
-    // 5. Focus Timer Controls
-    const presetBtn = event.target.closest("[data-set-focus]");
-    if (presetBtn) {
-      const mins = Number(presetBtn.dataset.setFocus);
-      checkActiveFocusBeforeNew(() => {
-        focus.minutes = mins;
-        focus.seconds = mins * 60;
-        clearInterval(focus.timer);
-        focus.active = false;
-        persistFocusSession();
-        document.querySelectorAll("[data-set-focus]").forEach(b => b.classList.remove("selected"));
-        presetBtn.classList.add("selected");
-        updateTimerDOM();
-      });
-      return;
-    }
-
-    if (event.target.closest("#focus-toggle")) {
-      if (focus.active) {
-        clearInterval(focus.timer);
-        focus.active = false;
-        persistFocusSession();
-        updateTimerDOM();
-      } else {
-        focus.active = true;
-        persistFocusSession();
-        updateTimerDOM();
-        playSound("click");
-        focus.timer = setInterval(() => {
-          focus.seconds -= 1;
-          updateTimerDOM();
-          if (focus.seconds <= 0) {
-            finishFocusSession();
-          }
-        }, 1000);
-      }
-      return;
-    }
-
-    if (event.target.closest("#focus-reset")) {
-      clearInterval(focus.timer);
-      focus.active = false;
-      focus.seconds = focus.minutes * 60;
-      clearFocusSession();
-      updateTimerDOM();
       return;
     }
 
@@ -9191,11 +9195,10 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     const taskDeleteBtn = event.target.closest("[data-delete-task]");
     if (taskDeleteBtn) {
       const taskId = taskDeleteBtn.dataset.deleteTask;
-      const itemEl = taskDeleteBtn.closest(".task-item");
       showConfirm("Fshi Detyrën", "A dëshiron ta fshish këtë detyrë nga plani?", () => {
         state.studyTasks = state.studyTasks.filter(t => t.id !== taskId);
         save();
-        if (itemEl) itemEl.remove();
+        render();
         bloomToast("Detyra u fshi.");
       }, "Po, fshije");
       return;
@@ -9458,7 +9461,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     if (removeDefault) {
       const index = Number(removeDefault.dataset.removeDefaultRoutine);
       if (!defaultRoutines[index]) return;
-      showConfirm("Hiq zakonin", "Ky zakon nuk do të shfaqet në rutinë. Mund ta rikthesh te zakonet e hequra.", () => {
+      showConfirm("Hiq zakonin", "Ky zakon nuk do të shfaqet në rutinë. Mund ta rikthesh te “Menaxho zakonet”.", () => {
         state.removedDefaultRoutines = [...new Set([...state.removedDefaultRoutines, index])];
         save();
         render();
@@ -9704,6 +9707,19 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       return;
     }
 
+    if (event.target.id === "flashcard-edit-form") {
+      const card = (state.flashcards || []).find(item => item.id === event.target.dataset.cardId);
+      const question = event.target.elements.question.value.trim();
+      const answer = event.target.elements.answer.value.trim();
+      if (!card || !question || !answer) return;
+      Object.assign(card, { question, answer });
+      await save();
+      closeCustomModal();
+      render();
+      bloomToast("Kartela u përditësua.");
+      return;
+    }
+
     // 1. Task Form Submit
     if (event.target.id === "task-form") {
       const titleInput = document.getElementById("study-task");
@@ -9741,6 +9757,16 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       const dueTimeInput = document.getElementById("task-due-time");
       const dueTime = dueTimeInput?.value || "";
 
+      const editedTask = state.studyTasks.find(task => task.id === event.target.dataset.taskId);
+      if (editedTask) {
+        Object.assign(editedTask, { title, subjectId, examId, dueDate, minutes, dueTime });
+        await save();
+        closeCustomModal();
+        render();
+        bloomToast("Detyra u përditësua.");
+        return;
+      }
+
       const newTask = {
         id: id("task"),
         title,
@@ -9760,6 +9786,8 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
 
       titleInput.value = "";
       quickTaskDirty = true;
+      const closeButton = document.querySelector("#confirm-overlay #btn-close-modal");
+      if (closeButton) closeButton.textContent = "Mbyll";
       const successMessage = document.getElementById("quick-task-success");
       if (successMessage) {
         successMessage.textContent = "✓ U vendos!";
@@ -9797,6 +9825,16 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
         return;
       }
 
+      const editedExam = (state.exams || []).find(exam => exam.id === event.target.dataset.examId);
+      if (editedExam) {
+        Object.assign(editedExam, { title, subjectId, dateTime, location, notes });
+        await save();
+        closeCustomModal();
+        render();
+        bloomToast("Provimi u përditësua.");
+        return;
+      }
+
       const newExam = {
         id: id("exam"),
         title,
@@ -9823,6 +9861,16 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       const input = document.getElementById("study-subject");
       const name = input ? input.value.trim() : "";
       if (!name) return;
+
+      const editedSubject = state.subjects.find(subject => subject.id === event.target.dataset.subjectId);
+      if (editedSubject) {
+        Object.assign(editedSubject, { name, icon: selectedSubjectIcon || "📚" });
+        await save();
+        closeCustomModal();
+        render();
+        bloomToast("Lënda u përditësua.");
+        return;
+      }
 
       const newSub = {
         id: id("sub"),
@@ -9871,14 +9919,27 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
      Input Listeners (Journal Char Count, Search, Custom Pomodoro Mins)
      ========================================================================== */
   document.addEventListener("input", (event) => {
+    if (event.target.id === "subject-notes-text") {
+      const { subjectId, noteDate } = event.target.form.dataset;
+      state.subjectNotes[subjectId] ||= {};
+      state.subjectNotes[subjectId][noteDate] = { content: event.target.value, updatedAt: new Date().toISOString() };
+      clearTimeout(noteSaveTimer);
+      noteSaveTimer = setTimeout(() => save(), 400);
+    }
+
     if (event.target.id === "journal-title") {ensureJournalDraft().title = event.target.value;stashJournalDraft();}
 
     if (event.target.id === "journal-search") {
-      const q = event.target.value.trim().toLowerCase();
+      const words = EmmaLifeTools.fold(event.target.value).trim().split(/\s+/);
+      let found = 0;
       document.querySelectorAll(".journal-page-card").forEach(card => {
-        const text = card.textContent.toLowerCase();
-        card.style.display = text.includes(q) ? "" : "none";
+        const text = EmmaLifeTools.fold([...card.querySelectorAll(".journal-page-card-top, h3, .journal-entry-content")].map(el => el.textContent).join(" "));
+        const match = words.every(word => text.includes(word));
+        card.style.display = match ? "" : "none";
+        if (match) found++;
       });
+      const empty = document.getElementById("journal-search-empty");
+      if (empty) empty.hidden = found > 0;
     }
 
     if (event.target.id === "input-custom-focus-mins") {
@@ -9938,6 +9999,11 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
   // Global Keyboard Shortcuts Engine
   document.addEventListener("keydown", (event) => {
     if(signingOut || !hasWorkspaceAccess() || sessionExited || appLocked)return;
+    if (event.key === "Enter" && document.activeElement?.matches?.("[role=button][data-edit-task],[role=button][data-edit-flashcard]")) {
+      event.preventDefault();
+      document.activeElement.click();
+      return;
+    }
     // 1. ESCAPE: Always closes any open dialogs or fullscreens
     if (event.key === "Escape") {
       const confirmOverlay = document.getElementById("confirm-overlay");
@@ -9967,7 +10033,10 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       return;
     }
 
-    if (isTyping) return;
+    // Leave browser shortcuts, open dialogs and focused controls alone.
+    if (isTyping || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!document.getElementById("confirm-overlay")?.classList.contains("hidden")) return;
+    if (event.code === "Space" && document.activeElement?.closest?.("button,a,summary,[role=button]")) return;
 
     // 3. '?' or Shift + '/': Show Keyboard Shortcuts Help Modal
     if (event.key === "?" || (event.shiftKey && event.key === "/")) {
@@ -9979,14 +10048,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     // 4. Spacebar: Toggle Focus Timer
     if (event.code === "Space") {
       event.preventDefault();
-      const arena = document.getElementById("fullscreen-focus-arena");
-      if (arena && !arena.classList.contains("hidden")) {
-        const toggle = document.getElementById("arena-toggle-btn");
-        if (toggle) toggle.click();
-      } else {
-        const toggle = document.getElementById("focus-toggle");
-        if (toggle) toggle.click();
-      }
+      if (hasFocusSession()) toggleFocus();
       return;
     }
 
@@ -10105,17 +10167,42 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
       hiddenAt = Date.now();
       return;
     }
-    if (focus.active && state.focusSession?.endAt) {
-      focus.seconds = Math.max(0, Math.ceil((state.focusSession.endAt - Date.now()) / 1000));
-      if (focus.seconds <= 0) finishFocusSession();
-      else updateTimerDOM();
-    }
+    tickFocus();
     if (hiddenAt && Date.now() - hiddenAt >= 5 * 60 * 1000) lockApp();
     hiddenAt = 0;
     resetAutoLockTimer();
     updateHomeSchoolLesson();
     syncRoutinePeriod();
     if(hasWorkspaceAccess())verifyOnlineSession();
+  });
+
+  /* ==========================================================================
+     Back button: close the open dialog or focus screen before leaving the page
+     ========================================================================== */
+  let backLayer = false, backLayerHash = "";
+  const openLayer = () => {
+    const visible = id => { const el = document.getElementById(id); return el && !el.classList.contains("hidden") && el.childElementCount > 0; };
+    return visible("confirm-overlay") ? "dialog" : visible("fullscreen-focus-arena") ? "arena" : "";
+  };
+  function trackLayer() {
+    if (!openLayer() || (backLayer && backLayerHash === location.hash)) return;
+    backLayer = true;
+    backLayerHash = location.hash;
+    history.pushState({ emmaLayer: true }, "", location.href);
+  }
+  window.addEventListener("popstate", event => {
+    const leftLayer = backLayer && location.hash === backLayerHash && !event.state?.emmaLayer;
+    backLayer = !!event.state?.emmaLayer;
+    if (backLayer) backLayerHash = location.hash;
+    if (!leftLayer) return;
+    const layer = openLayer();
+    if (!layer) { history.back(); return; } // Already closed with its button.
+    if (layer === "arena") closeFocusFullscreen();
+    else {
+      const cancel = document.querySelector("#confirm-overlay #confirm-cancel");
+      if (cancel) cancel.click(); else closeCustomModal();
+    }
+    trackLayer();
   });
 
   /* ==========================================================================
@@ -10232,6 +10319,7 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
     service:authClient,demo:DEV_DEMO_ACTIVE,defaults:defaultRoutines,
     openResult:result=>{
       if(result.tab)activeStudyTab=result.tab;
+      if(result.type==='Detyrë')taskFilterMode=state.studyTasks.find(t=>t.id===result.id)?.completed?'history':'all';
       if(result.subjectId){activeSubjectWorkspaceId=result.subjectId;activeSubjectNoteDate=result.date||studyDayKey();}
       if(result.day!==undefined)activeScheduleDay=result.day;
       location.hash='#'+result.route;render();
@@ -10239,7 +10327,8 @@ body:not([data-theme="light-blush"]) .exam-card.done { --exam-status: #a4c5b2; }
         if(result.pdfId){pdfStudy?.open(result.pdfId);return;}
         const attribute={'Detyrë':'data-delete-task','Provim':'data-delete-exam','Ditar':'data-delete-page','Orë mësimi':'data-edit-school-lesson'}[result.type];
         const element=attribute?document.querySelector('['+attribute+'="'+CSS.escape(result.id)+'"]'):null;
-        const card=element?.closest('.task-card,.exam-card,.journal-page-card,.school-schedule-lesson')||element;
+        const card=element?.closest('.task-item,.exam-card,.journal-page-card,.school-schedule-lesson')||element;
+        card?.closest('details:not([open])')?.setAttribute('open','');
         if(card){card.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});card.classList.add('search-highlight');setTimeout(()=>card.classList.remove('search-highlight'),1700);}
       },60);
     }
